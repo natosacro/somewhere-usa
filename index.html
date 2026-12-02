@@ -156,6 +156,13 @@ header .wrap{padding-right:56px}
 .reset:active{transform:translateY(2px);box-shadow:0 1px 0 #8a0b20}
 .reset.round{width:96px;height:96px;min-height:0;padding:0;border-radius:50%;flex:none;font-size:17px;letter-spacing:.06em;border:5px solid #fff;box-shadow:0 0 0 3px var(--red),0 5px 0 3px #8a0b20}
 .reset.round:active{transform:translateY(3px);box-shadow:0 0 0 3px var(--red),0 2px 0 3px #8a0b20}
+.set-notify{display:flex;align-items:center;gap:16px}
+.set-notify>div{flex:1}.set-notify p{margin:0}
+.switch{flex:none;width:64px;height:36px;min-height:0;padding:0;border-radius:18px;border:2px solid var(--ink);background:var(--line);position:relative;cursor:pointer;transition:background .2s,border-color .2s}
+.switch span{position:absolute;top:3px;left:3px;width:26px;height:26px;border-radius:50%;background:#fff;box-shadow:0 1px 3px #0005;transition:transform .2s}
+.switch[aria-checked=true]{background:var(--green);border-color:var(--green)}
+.switch[aria-checked=true] span{transform:translateX(28px)}
+.switch:disabled{opacity:.45;cursor:not-allowed}
 .set-reset{display:flex;align-items:center;gap:18px;margin-top:12px}
 .set-reset p{margin:0}
 .small-r{font-size:16px;padding:12px 20px;min-height:48px}
@@ -241,6 +248,10 @@ header .wrap{padding-right:56px}
       <h3>Demo mode</h3>
       <p>Show someone how it works: three spins in a row, landing on a big city, a town and an unincorporated community. Your travel log and spin timer stay exactly as they are.</p>
       <button class="small go" id="demoStart" type="button">Start demo</button>
+    </div>
+    <div class="set-item set-notify">
+      <div><h3>Notifications</h3><p id="nfText">Get a notification when your next spin is ready.</p></div>
+      <button class="switch" id="nfSwitch" type="button" role="switch" aria-checked="false" aria-label="Notifications"><span></span></button>
     </div>
     <div class="set-item set-reset">
       <button class="reset round" id="reset" type="button" aria-label="Reset everything">RESET</button>
@@ -355,7 +366,7 @@ $('dlgClose').addEventListener('click',()=>dlg.close());
 dlg.addEventListener('click',ev=>{if(ev.target===dlg)dlg.close()});
 
 // ---- 18-hour cooldown + reminders ----
-let desktop=null,notifyOn=store.get(NKEY)==='1',notified=false;
+let swReg=null,desktop=null,notifyOn=store.get(NKEY)==='1',notified=false;
 const readyTime=()=>log.length?log[log.length-1].t+COOLDOWN:0;
 const gcalLink=t=>{
   const z=d=>new Date(d).toISOString().replace(/[-:]/g,'').replace(/\.\d+/,'');
@@ -365,7 +376,10 @@ const canBrowserNotify=()=>'Notification' in window&&window.isSecureContext&&win
 const fireNotice=()=>{
   const body='Your next spin is ready. Where in America will you land?';
   if(desktop?.notification){desktop.notification.show({body}).catch(()=>{});return}
-  if(canBrowserNotify()&&Notification.permission==='granted'){try{new Notification('Somewhere, USA',{body})}catch(e){}}
+  if(canBrowserNotify()&&Notification.permission==='granted'){
+    const opt={body,icon:'icon-192.png',badge:'icon-192.png',tag:'spin-ready'};
+    (swReg?swReg.showNotification('Somewhere, USA',opt):Promise.reject()).catch(()=>{try{new Notification('Somewhere, USA',opt)}catch(e){}});
+  }
 };
 const setSpin=(band,main)=>{$('spinBand').textContent=band;const m=$('spinMain');m.textContent=main;m.classList.toggle('sm',main.length>4);m.classList.toggle('xs',main.length===4)};
 const tick=()=>{
@@ -388,17 +402,27 @@ const tick=()=>{
 };
 let timer=setInterval(tick,15000);
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)tick()});
-const setNotifyUI=()=>{const n=$('notify');n.setAttribute('aria-pressed',String(notifyOn));n.textContent=notifyOn?'Notifications on':'Notify me'};
-$('notify').addEventListener('click',async()=>{
-  if(notifyOn){notifyOn=false;store.set(NKEY,'0');setNotifyUI();$('remindMsg').textContent='Notifications off.';return}
+const canNotify=()=>!!(desktop?.notification)||canBrowserNotify();
+const setNotifyUI=()=>{
+  const n=$('notify');n.setAttribute('aria-pressed',String(notifyOn));n.textContent=notifyOn?'Notifications on':'Notify me';
+  const s=$('nfSwitch'),ok=canNotify(),denied=!notifyOn&&!desktop?.notification&&canBrowserNotify()&&Notification.permission==='denied';
+  s.setAttribute('aria-checked',String(notifyOn));s.disabled=!ok;
+  $('nfText').textContent=!ok?(/iPhone|iPad/.test(navigator.userAgent)?'On iPhone, add the app to your Home Screen first (Share, then Add to Home Screen), then open it from there.':'This browser can\u2019t show notifications. Use the calendar reminder instead.')
+    :denied?'Notifications are blocked for this site. Allow them in your browser or phone settings, then turn this on.'
+    :notifyOn?'On: you\u2019ll get a notification when your next spin is ready.':'Off. Turn on to get a notification when your next spin is ready.';
+};
+const setNotify=async want=>{
+  if(!want){notifyOn=false;store.set(NKEY,'0');setNotifyUI();$('remindMsg').textContent='Notifications off.';return}
   let ok=false;
   try{
-    if(desktop?.notification){await desktop.notification.show({body:'Notifications are on. We’ll tell you when your next spin is ready.'});ok=true}
+    if(desktop?.notification){await desktop.notification.show({body:'Notifications are on. We\u2019ll tell you when your next spin is ready.'});ok=true}
     else if(canBrowserNotify()){ok=(await Notification.requestPermission())==='granted'}
   }catch(e){ok=false}
   notifyOn=ok;store.set(NKEY,ok?'1':'0');setNotifyUI();
-  $('remindMsg').textContent=ok?'You’ll get a notification when the spin is ready, as long as this '+(desktop?.notification?'app':'tab')+' stays open.':'Notifications were blocked here. Use the calendar reminder instead.';
-});
+  $('remindMsg').textContent=ok?'You\u2019ll get a notification when the spin is ready, as long as this '+(desktop?.notification?'app':'app or tab')+' stays open.':'Notifications were blocked here. Use the calendar reminder instead.';
+};
+$('notify').addEventListener('click',()=>setNotify(!notifyOn));
+$('nfSwitch').addEventListener('click',()=>setNotify(!notifyOn));
 
 // ---- bald eagle flies a loop over the page, screeching, then lands in the header ----
 {
@@ -466,6 +490,7 @@ const appIcon=()=>new Promise((ok,no)=>{
   img.onerror=no;img.src='app-icon.svg?v=2';
 });
 const setupReminders=async()=>{
+  if('serviceWorker' in navigator&&window.isSecureContext&&window.top===window&&location.protocol!=='file:'){try{swReg=await navigator.serviceWorker.register('sw.js')}catch(e){swReg=null}}
   if(canBrowserNotify()){$('notify').hidden=false;if(Notification.permission!=='granted')notifyOn=false;setNotifyUI()}
   try{desktop=window.claude?.use?await window.claude.use('desktop'):null}catch(e){desktop=null}
   if(desktop?.app?.dock)appIcon().then(u=>desktop.app.dock.setIcon(u)).catch(()=>{});
@@ -473,6 +498,7 @@ const setupReminders=async()=>{
   else if(desktop?.install){
     try{if(await desktop.install.state()==='available'){$('install').hidden=false;$('install').onclick=()=>desktop.install.request().catch(()=>{})}}catch(e){}
   }
+  setNotifyUI();
   if($('notify').hidden)$('remindMsg').textContent='Add a calendar reminder to get a notification on your phone.';
 };
 

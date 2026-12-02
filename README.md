@@ -13,7 +13,8 @@ entry to see its details again. The log is saved in the browser.
 
 Settings (gear, top-right corner): demo mode runs three spins in a row (a big city, a town, an
 unincorporated community) without touching your log or spin timer; after the third spin the
-shield turns into the exit button. The round red RESET button clears the log after a confirmation.
+shield turns into the exit button. The Notifications switch turns spin-ready notifications on or
+off. The round red RESET button clears the log after a confirmation (notifications stay as set).
 After a spin, the red map pin in the green sign opens the place in Google Maps.
 
 Reminders: "Notify me" sends a browser notification while the tab is open (or a desktop
