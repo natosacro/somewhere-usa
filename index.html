@@ -413,21 +413,20 @@ $('notify').addEventListener('click',async()=>{
   };
   const hush=()=>{try{if(audio){audio.pause();audio.currentTime=0}}catch(err){}};
   const path=()=>{
-    // offsets from the eagle's resting place: come in from the top-left corner, orbit the
-    // title (behind it on the top half, in front of it on the bottom half), then settle back.
-    // each point: [x, y, scale, behindTitle]
+    // offsets from the eagle's resting place, each point [x, y, scale, behindTitle]:
+    // in from the left straight under the title, a loop down on the right side of the screen,
+    // then back up (behind the title) to its spot
     const r=eg.getBoundingClientRect(),t=document.querySelector('header h1').getBoundingClientRect();
-    const ex0=r.left+r.width/2,ey0=r.top+r.height/2;
-    const cx=t.left+t.width/2-ex0,cy=t.top+t.height/2-ey0;
-    const A=t.width/2+r.width*.45,B=t.height/2+r.height*.2;
-    const top=r.height*.3-ey0;
-    const at=f=>[cx+A*Math.cos(f),Math.max(top,cy+B*Math.sin(f)),.82+.13*Math.sin(f),Math.sin(f)<0];
+    const ex0=r.left+r.width/2,ey0=r.top+r.height/2,W=innerWidth;
+    const under=t.bottom+r.height*.5-ey0;
+    const R=Math.max(55,Math.min(110,W*.16,innerHeight*.14));
+    const lcx=W-Math.max(16,W*.05)-R*1.15-ex0,lcy=under+R;
     const pts=[];
-    const s=[-ex0-r.width,-ey0-r.height],e0=at(1.15*Math.PI);
-    for(let i=0;i<=8;i++){const k=i/8;pts.push([s[0]+(e0[0]-s[0])*k,s[1]+(e0[1]-s[1])*k+Math.sin(k*Math.PI)*24,.7,true])}
-    for(let i=1;i<=32;i++)pts.push(at(1.15*Math.PI+i/32*1.85*Math.PI));
-    const L=pts[pts.length-1];
-    for(let i=1;i<=6;i++){const k=i/6,e=1-(1-k)*(1-k);pts.push([L[0]*(1-e),L[1]*(1-e)-Math.sin(k*Math.PI)*14,L[2]+(1-L[2])*e,false])}
+    const sx=-ex0-r.width;
+    for(let i=0;i<=10;i++){const k=i/10;pts.push([sx+(lcx-sx)*k,under,.9,false])}
+    for(let i=1;i<=30;i++){const th=-Math.PI/2+i/30*3*Math.PI;pts.push([lcx+R*Math.cos(th),lcy+R*Math.sin(th),.9,false])}
+    const T=pts[pts.length-1];
+    for(let i=1;i<=10;i++){const k=i/10,e=k*k*(3-2*k);pts.push([T[0]*(1-e),T[1]*(1-e)-Math.sin(k*Math.PI)*(R*.6),.78+.22*e,k>.45&&k<.9])}
     return pts;
   };
   const fly=()=>{
@@ -445,7 +444,7 @@ $('notify').addEventListener('click',async()=>{
       return {transform:'translate('+p[0].toFixed(1)+'px,'+p[1].toFixed(1)+'px) rotate('+(last?0:a*facing).toFixed(1)+'deg) scale('+(last?1:(s*facing).toFixed(3))+','+s.toFixed(3)+')',zIndex:p[3]?10:40,offset:len[i]/total};
     });
     eg.classList.add('flying');
-    flight=eg.animate(frames,{duration:4800,easing:'linear'});
+    flight=eg.animate(frames,{duration:5600,easing:'linear'});
     flight.onfinish=()=>{eg.classList.remove('flying');hush()};
     flight.oncancel=hush;
   };
@@ -528,7 +527,7 @@ rd.addEventListener('click',ev=>{if(ev.target===rd)rd.close()});
 $('resetYes').addEventListener('click',()=>{
   rd.close();
   if(demo){demo=false;demoN=0;gDemo.innerHTML='';gPast.style.display='';$('demoBar').hidden=true}
-  log=[];save();notifyOn=false;notified=false;store.set(NKEY,'0');setNotifyUI();$('remindMsg').textContent='';
+  log=[];save();notified=false;
   $('q').value='';renderLog();resetView();restoreMain();tick();
   $('note').textContent='Everything\u2019s been reset. Press spin to start a new log.';
 });
