@@ -23,6 +23,16 @@ It's a static site. Serve the folder with any web server (the page loads its dat
 python3 -m http.server 8000
 ```
 
+## Install it on your phone
+
+The app is published with GitHub Pages (Settings > Pages > Branch `main`, folder `/ (root)`).
+Open its address on your phone, then:
+
+- iPhone (Safari): Share > Add to Home Screen.
+- Android (Chrome): menu > Install app (or Add to Home screen).
+
+It opens full screen with the flag-filled USA icon. Your travel log is stored on that phone.
+
 ## Data
 
 - 183,791 places: every populated place in the USGS Geographic Names Information System
