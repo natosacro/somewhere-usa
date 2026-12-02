@@ -27,6 +27,7 @@
 :root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
 html,body{margin:0}
+html{overflow-x:hidden}
 [hidden]{display:none!important}
 body{background:var(--bg);color:var(--ink);font:16px/1.55 Overpass,system-ui,sans-serif;overflow-x:clip}
 .band{padding-left:max(5vw,16px,env(safe-area-inset-left,0px));padding-right:max(5vw,16px,env(safe-area-inset-right,0px))}
@@ -474,7 +475,8 @@ $('nfSwitch').addEventListener('click',()=>setNotify(!notifyOn));
     const ex0=r.left+r.width/2,ey0=r.top+r.height/2,W=innerWidth;
     const under=t.bottom+r.height*.5-ey0;
     const R=Math.max(55,Math.min(110,W*.16,innerHeight*.14));
-    const lcx=W-Math.max(16,W*.05)-R*1.15-ex0,lcy=under+R;
+    // keep the whole bird inside the screen at the loop's right edge (a page that grows sideways makes the gear jump)
+    const lcx=W-Math.max(10,W*.03)-R-r.width*.5-ex0,lcy=under+R;
     const pts=[];
     const sx=-ex0-r.width;
     for(let i=0;i<=10;i++){const k=i/10;pts.push([sx+(lcx-sx)*k,under,.9,false])}
