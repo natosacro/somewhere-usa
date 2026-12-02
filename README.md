@@ -1,5 +1,10 @@
 # Somewhere, USA
 
+**▶ Play it: https://natosacro.github.io/somewhere-usa/**
+
+On your phone, open that link, then add it to your home screen
+(iPhone: Share > Add to Home Screen; Android: menu > Install app).
+
 Discover America one spin at a time. Every 18 hours you can spin and land on a random
 place in the 50 states + DC: a big city, a small town or an unincorporated crossroads.
 Each spin shows the place's population, county and state, a pin on the map, and a
@@ -14,7 +19,7 @@ Reminders: "Notify me" sends a browser notification while the tab is open (or a 
 notification when installed as an app from the Claude desktop app), and "Add to Google
 Calendar" creates a reminder that reaches your phone.
 
-## Run it
+## Run it on a computer (for developers)
 
 It's a static site. Serve the folder with any web server (the page loads its data with
 `fetch`, so opening the file directly won't work):
