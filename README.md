@@ -39,7 +39,7 @@ red dot on the gear means 10+ new places since your last backup.
 Holidays: the eagle wears a Santa hat and scarf from December 1 to 24; from 6 pm on Christmas Eve
 through Christmas Day, Santa's sleigh flies instead, and on Thanksgiving a turkey does. December 1-25
 also brings snow and a Santa hat on the shield. Opening the app on Christmas Day shows "Christ is
-born!", on Easter Sunday "Christ is risen!", and on the 4th of July fireworks. Preview with `?fx=xmas`,
+born!", on Easter Sunday "Christ is risen!" (the cross then shrinks into the eagle's spot for the day), and on the 4th of July fireworks. Preview with `?fx=xmas`,
 `santa`, `turkey`, `christmas`, `easter` or `july4` at the end of the address.
 
 ## Run it on a computer (for developers)
