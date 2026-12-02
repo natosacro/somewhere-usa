@@ -30,6 +30,12 @@ code shown there. After each regular spin the app schedules a push for the momen
 ready, so it arrives even when the app is closed. "In-app alert" pops up only while the app is open.
 As a backup, "Add alarm to calendar" downloads an event with an alarm (or use Google Calendar).
 
+Backup: Settings > Backup shares or copies a link that holds your travel log, trivia history and
+push code (packed into the part after `#`, which never leaves your phone). Keep it in Notes or email
+it to yourself. On a new phone, open the link, or paste it under "Restore from a backup link" (on an
+iPhone, use paste inside the installed app: links open in Safari, which has separate storage). A
+red dot on the gear means 10+ new places since your last backup.
+
 Holidays: the eagle wears a Santa hat and scarf from December 1 to 24; from 6 pm on Christmas Eve
 through Christmas Day, Santa's sleigh flies instead, and on Thanksgiving a turkey does. December 1-25
 also brings snow and a Santa hat on the shield. Opening the app on Christmas Day shows "Christ is

@@ -172,6 +172,12 @@ header .wrap{padding-right:56px}
 .ntfy .x{min-height:34px;padding:4px 10px;font-size:14px}
 .ntfy-msg{margin:8px 0 0;font-size:14px;color:var(--muted)}
 .ntfy-msg:empty{display:none}
+.row2.bk-row{justify-content:flex-start;margin-bottom:6px}
+.bk-restore{margin-top:8px}
+.bk-restore summary{cursor:pointer;font-weight:800;color:var(--link)}
+.bk-restore p{margin:8px 0}
+.bk-restore textarea{width:100%;box-sizing:border-box;font:14px/1.4 ui-monospace,Menlo,monospace;border:2px solid var(--line);border-radius:8px;padding:8px;background:var(--card);color:var(--ink);margin-bottom:8px}
+.gear.dot::after{content:'';position:absolute;top:2px;right:2px;width:12px;height:12px;border-radius:50%;background:var(--red);border:2px solid var(--card)}
 .switch{flex:none;width:64px;height:36px;min-height:0;padding:0;border-radius:18px;border:2px solid var(--ink);background:var(--line);position:relative;cursor:pointer;transition:background .2s,border-color .2s}
 .switch span{position:absolute;top:3px;left:3px;width:26px;height:26px;border-radius:50%;background:#fff;box-shadow:0 1px 3px #0005;transition:transform .2s}
 .switch[aria-checked=true]{background:var(--green);border-color:var(--green)}
@@ -325,6 +331,17 @@ header .wrap{padding-right:56px}
         <div><b>In-app alert</b><p id="nfText">Pops up while the app is open.</p></div>
         <button class="switch" id="nfSwitch" type="button" role="switch" aria-checked="false" aria-label="In-app alert"><span></span></button>
       </div>
+    </div>
+    <div class="set-item" id="bkItem">
+      <h3>Backup</h3>
+      <p id="bkText">Save a link that holds your travel log, so you can bring it to a new phone.</p>
+      <div class="row2 bk-row"><button class="small go" id="bkShare" type="button">Share backup link</button><button class="small" id="bkCopy" type="button">Copy link</button></div>
+      <details class="bk-restore"><summary>Restore from a backup link</summary>
+        <p>Paste the link you saved. Places already on this phone are kept; the backup's places are added.</p>
+        <textarea id="bkPaste" rows="3" placeholder="https://…#backup=…" aria-label="Backup link"></textarea>
+        <div class="row2"><button class="small" id="bkRestore" type="button">Restore</button></div>
+      </details>
+      <p class="ntfy-msg" id="bkMsg"></p>
     </div>
     <div class="set-item set-reset">
       <button class="reset round" id="reset" type="button" aria-label="Reset everything">RESET</button>
@@ -620,6 +637,58 @@ $('ics').addEventListener('click',()=>{
   $('remindMsg').textContent='Open the downloaded event and tap Add: your calendar will ring when the spin is ready.';
 });
 
+// ---- backup link: log + trivia history + push code, deflated into the #fragment (never sent to a server) ----
+const BKEY='discover-america-backup';
+let bk=(()=>{try{return JSON.parse(store.get(BKEY))||{}}catch(e){return {}}})();
+const b64u={enc:u=>{let s='';for(let i=0;i<u.length;i+=0x8000)s+=String.fromCharCode.apply(null,u.subarray(i,i+0x8000));return btoa(s).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'')},
+  dec:s=>{s=s.replace(/-/g,'+').replace(/_/g,'/');const b=atob(s+'==='.slice((s.length+3)%4));return Uint8Array.from(b,c=>c.charCodeAt(0))}};
+const pipe=async(bytes,T)=>new Uint8Array(await new Response(new Blob([bytes]).stream().pipeThrough(new T('deflate-raw'))).arrayBuffer());
+const makeBackup=async()=>{
+  const data={v:1,at:Date.now(),log:log.map(e=>e.b?[e.t,e.p,1]:[e.t,e.p]),asked:quiz.asked,push:{topic:push.topic,on:push.on},notify:notifyOn};
+  const raw=new TextEncoder().encode(JSON.stringify(data));
+  let code;try{code='z'+b64u.enc(await pipe(raw,CompressionStream))}catch(e){code='j'+b64u.enc(raw)}
+  return location.origin+location.pathname+'#backup='+code;
+};
+const readBackup=async s=>{
+  const m=String(s).trim().match(/backup=([zj])([A-Za-z0-9_-]+)/);if(!m)throw new Error('not a backup link');
+  let bytes=b64u.dec(m[2]);if(m[1]==='z')bytes=await pipe(bytes,DecompressionStream);
+  const d=JSON.parse(new TextDecoder().decode(bytes));if(!d||!Array.isArray(d.log))throw new Error('bad backup');return d;
+};
+const markBackedUp=()=>{bk={at:Date.now(),n:log.length};store.set(BKEY,JSON.stringify(bk));backupUI()};
+const backupUI=()=>{
+  const fresh=log.length-(bk.n||0);
+  $('bkText').textContent=!log.length?'Nothing to back up yet: spin first.':bk.at?'Last backup: '+bk.n+(bk.n===1?' place':' places')+' on '+new Date(bk.at).toLocaleDateString('en-US',{month:'short',day:'numeric',year:'numeric'})+'.'+(fresh>0?' '+fresh+' new since then.':' Up to date.')
+    :'Save a link that holds your travel log ('+log.length+(log.length===1?' place':' places')+'), so you can bring it to a new phone.';
+  $('bkShare').hidden=!navigator.share;$('bkShare').disabled=$('bkCopy').disabled=!log.length;
+  $('gear').classList.toggle('dot',log.length>=10&&fresh>=10);
+};
+$('bkShare').addEventListener('click',async()=>{
+  try{const url=await makeBackup();await navigator.share({title:'Somewhere, USA backup',text:'My Somewhere, USA travel log ('+log.length+' places). Open this link to restore it.',url});markBackedUp();$('bkMsg').textContent='Backup shared. Keep it somewhere safe, like Notes or an email to yourself.'}
+  catch(e){if(e&&e.name!=='AbortError')$('bkMsg').textContent='Sharing didn\u2019t work here. Use Copy link instead.'}
+});
+$('bkCopy').addEventListener('click',async()=>{
+  const url=await makeBackup();
+  try{await navigator.clipboard.writeText(url);markBackedUp();$('bkMsg').textContent='Link copied. Paste it in Notes or email it to yourself.'}
+  catch(e){$('bkPaste').value=url;$('bkMsg').textContent='Couldn\u2019t copy automatically: the link is in the box below, select and copy it.';document.querySelector('.bk-restore').open=true}
+});
+const restoreFrom=async s=>{
+  let d;try{d=await readBackup(s)}catch(e){$('bkMsg').textContent='That doesn\u2019t look like a Somewhere, USA backup link.';return false}
+  const have=new Set(log.map(e=>e.t));const add=d.log.filter(x=>Array.isArray(x)&&typeof x[0]==='number'&&Array.isArray(x[1])&&!have.has(x[0]));
+  if(!confirm('Restore '+d.log.length+(d.log.length===1?' place':' places')+' from the backup of '+new Date(d.at).toLocaleDateString('en-US',{month:'short',day:'numeric',year:'numeric'})+'? '+(add.length?add.length+' will be added to this phone.':'They\u2019re all already here.')))return false;
+  add.forEach(x=>log.push(x[2]?{t:x[0],p:x[1],b:1}:{t:x[0],p:x[1]}));log.sort((a,b)=>a.t-b.t);save();
+  if(Array.isArray(d.asked)){quiz.asked=[...new Set([...quiz.asked,...d.asked])];saveQuiz()}
+  if(d.push&&d.push.topic){push.topic=d.push.topic;push.on=!!d.push.on;push.at=0;savePush()}
+  if(d.notify)store.set(NKEY,'1');
+  bk={at:d.at,n:log.length};store.set(BKEY,JSON.stringify(bk));
+  return true;
+};
+$('bkRestore').addEventListener('click',async()=>{if(await restoreFrom($('bkPaste').value))location.replace(location.pathname)});
+const restoreFromHash=async()=>{
+  if(!/^#backup=/.test(location.hash))return;
+  const s=location.hash;history.replaceState(null,'',location.pathname+location.search);
+  if(await restoreFrom(s))location.replace(location.pathname);
+};
+
 
 // ---- holiday costumes for the flyer (same 240x160 drawing box, facing left) ----
 {
@@ -869,7 +938,7 @@ rd.addEventListener('click',ev=>{if(ev.target===rd)rd.close()});
 $('resetYes').addEventListener('click',()=>{
   rd.close();
   if(demo){demo=false;demoN=0;gDemo.innerHTML='';gPast.style.display='';$('demoBar').hidden=true}
-  log=[];save();notified=false;qToday().spins=0;saveQuiz();
+  log=[];save();notified=false;qToday().spins=0;saveQuiz();backupUI();
   $('q').value='';renderLog();resetView();restoreMain();tick();
   $('note').textContent='Everything\u2019s been reset. Press spin to start a new log.';
 });
@@ -908,7 +977,7 @@ const spin=async()=>{
     }
     const e={t:Date.now(),p:pick};
     if(bonus){e.b=1;qToday().spins=Math.max(0,quiz.spins-1);saveQuiz()}
-    log.push(e);save();notified=false;if(!bonus)schedulePush();
+    log.push(e);save();notified=false;if(!bonus)schedulePush();backupUI();
     showCurrent(e,true);renderLog();
     $('note').textContent=bonus&&quiz.spins>0?'Bonus spin! One more waiting for you.':bonus?'Bonus spin! Your next regular spin unlocks 18 hours after the last one.':'A new spin unlocks 18 hours after the last one.';
     tick();timer=setInterval(tick,1000);
@@ -941,7 +1010,7 @@ const boot=async()=>{
     save();renderLog();
     if(log.length){showCurrent(log[log.length-1],false);$('note').textContent='A new spin unlocks 18 hours after the last one.'}
     else $('note').textContent=fmt(meta.total)+' places across the 50 states + DC, from big cities to tiny crossroads. Press spin to start your log.';
-    tick();setupReminders();schedulePush();
+    tick();setupReminders();schedulePush();backupUI();restoreFromHash();
     loadChunk(Math.floor(Math.random()*meta.chunks)).then(r=>{pool=r}).catch(()=>{});
   }catch(err){
     $('note').textContent='Could not load the map. Try reloading the page.';$('spin').disabled=true;
