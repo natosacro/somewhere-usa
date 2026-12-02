@@ -172,6 +172,7 @@ header .wrap{padding-right:56px}
 .ntfy .x{min-height:34px;padding:4px 10px;font-size:14px}
 .ntfy-msg{margin:8px 0 0;font-size:14px;color:var(--muted)}
 .ntfy-msg:empty{display:none}
+.ver{margin:0;text-align:center;font-size:13px;color:var(--muted)}
 .row2.bk-row{justify-content:flex-start;margin-bottom:6px}
 .bk-restore{margin-top:8px}
 .bk-restore summary{cursor:pointer;font-weight:800;color:var(--link)}
@@ -352,6 +353,7 @@ header .wrap{padding-right:56px}
       <button class="reset round" id="reset" type="button" aria-label="Reset everything">RESET</button>
       <div><h3>Reset everything</h3><p>Deletes your travel log and streak, and unlocks a new spin right away.</p></div>
     </div>
+    <p class="ver" id="ver"></p>
   </div>
 </dialog>
 
@@ -380,6 +382,7 @@ header .wrap{padding-right:56px}
 {
 const $=id=>document.getElementById(id);
 const NS='http://www.w3.org/2000/svg';
+const APP_VERSION='2026-12-02 b';   // bump on every release
 const KEY='discover-america-log-v2',OLDKEY='discover-america-log-v1',NKEY='discover-america-notify';
 const COOLDOWN=18*3600e3;
 const APP_URL=(window.top===window&&/^https?:$/.test(location.protocol))?location.origin+location.pathname:'https://claude.ai/artifact/3JCV4uTNQctXLxb9jXEJ5c';
@@ -819,7 +822,7 @@ const appIcon=()=>new Promise((ok,no)=>{
   img.onerror=no;img.src='app-icon.svg?v=2';
 });
 const setupReminders=async()=>{
-  if('serviceWorker' in navigator&&window.isSecureContext&&window.top===window&&location.protocol!=='file:'){try{swReg=await navigator.serviceWorker.register('sw.js')}catch(e){swReg=null}}
+  if('serviceWorker' in navigator&&window.isSecureContext&&window.top===window&&location.protocol!=='file:'){try{swReg=await navigator.serviceWorker.register('sw.js',{updateViaCache:'none'})}catch(e){swReg=null}}
   if(canBrowserNotify()){$('notify').hidden=false;if(Notification.permission!=='granted')notifyOn=false;setNotifyUI()}
   try{desktop=window.claude?.use?await window.claude.use('desktop'):null}catch(e){desktop=null}
   if(desktop?.app?.dock)appIcon().then(u=>desktop.app.dock.setIcon(u)).catch(()=>{});
@@ -945,6 +948,7 @@ const exitDemo=()=>{
   restoreMain();tick();
 };
 $('demoStart').addEventListener('click',startDemo);
+$('ver').textContent='Version '+APP_VERSION;
 $('gear').addEventListener('click',()=>{const d=$('setDlg');if(d.showModal)d.showModal();else d.setAttribute('open','')});
 $('setClose').addEventListener('click',()=>$('setDlg').close());
 $('setDlg').addEventListener('click',ev=>{if(ev.target===$('setDlg'))$('setDlg').close()});
