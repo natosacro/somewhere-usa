@@ -15,6 +15,13 @@ Settings (gear, top-right corner): demo mode runs three spins in a row (a big ci
 unincorporated community) without touching your log or spin timer; after the third spin the
 shield turns into the exit button. The Notifications switch turns spin-ready notifications on or
 off. The round red RESET button clears the log after a confirmation (notifications stay as set).
+Trivia: while you wait for the next spin, answer a US geography question (4 choices) to win 2
+extra spins. You get 2 questions a day (up to 4 extra spins); if you miss one, the second question
+is still there for the next 2. Bonus spins don't reset the 18-hour timer. Questions never repeat:
+`trivia.json` holds about 3,000 (capitals, which state or county a city is in, borders, biggest
+city, farthest north/south/east/west, and hand-written facts), built by `tools/build_trivia.py`.
+In the demo, one easy question after the 3 spins wins a bonus demo spin.
+
 After a spin, the red map pin in the green sign opens the place in Google Maps.
 
 Reminders: "Notify me" sends a browser notification while the tab is open (or a desktop

@@ -166,8 +166,23 @@ header .wrap{padding-right:56px}
 .set-reset{display:flex;align-items:center;gap:18px;margin-top:12px}
 .set-reset p{margin:0}
 .small-r{font-size:16px;padding:12px 20px;min-height:48px}
+.quiz-row{display:flex;flex-direction:column;align-items:center;gap:4px;text-align:center}
+.quizbtn{display:inline-flex;align-items:center;gap:10px;background:var(--yellow);color:#1b1f1a;border:2px solid #1b1f1a;border-radius:999px;padding:8px 18px 8px 8px;font-weight:900;font-size:16px;min-height:44px;box-shadow:0 3px 0 #1b1f1a}
+.quizbtn:active{transform:translateY(2px);box-shadow:0 1px 0 #1b1f1a}
+.quizbtn .qmark{display:grid;place-items:center;width:30px;height:30px;border-radius:50%;background:#1d4f91;color:#fff;font-size:18px}
+.quiz-left{font-size:13px;color:var(--muted);font-weight:600}
+.qq{font-size:20px;font-weight:800;line-height:1.3;margin:0}
+.qopts{display:grid;gap:8px}
+.qopt{text-align:left;background:var(--card);color:var(--ink);border:2px solid var(--line);border-radius:10px;padding:12px 14px;font-size:17px;font-weight:700;min-height:48px}
+.qopt:not(:disabled):hover{border-color:var(--ink)}
+.qopt:disabled{cursor:default;opacity:1}
+.qopt.right{background:var(--green);border-color:var(--green);color:#fff}
+.qopt.wrong{background:var(--red);border-color:var(--red);color:#fff}
+.qres{margin:0;font-weight:700}
+.qres small{display:block;font-weight:500;color:var(--muted);margin-top:4px}
+.x.go{background:var(--yellow);border-color:var(--yellow);color:#1b1f1a}
 .row2{display:flex;justify-content:flex-end;gap:10px;flex-wrap:wrap}
-@media(max-width:820px){.grid{grid-template-columns:minmax(0,1fr);gap:18px}.sign-in{min-height:180px}.facts{grid-template-columns:repeat(2,minmax(0,1fr))}.side,.left{display:contents}.map{order:1}.demo-bar{order:2}#sign{order:2}.btns{order:3}.remind{order:4}.note{order:5}.left>.facts{order:6}.stats{order:7}}
+@media(max-width:820px){.grid{grid-template-columns:minmax(0,1fr);gap:18px}.sign-in{min-height:180px}.facts{grid-template-columns:repeat(2,minmax(0,1fr))}.side,.left{display:contents}.map{order:1}.demo-bar{order:2}#sign{order:2}.btns{order:3}.quiz-row{order:3}.remind{order:4}.note{order:5}.left>.facts{order:6}.stats{order:7}}
 @media(max-width:480px){.tag{font-size:14px}.logo{width:76px}}
 @media(prefers-reduced-motion:reduce){.pin.drop,.ring.go{animation:none}}
 </style>
@@ -207,6 +222,10 @@ header .wrap{padding-right:56px}
       </div></div>
       <div class="btns">
         <button id="spin" class="shield" type="button" disabled aria-label="Spin"><svg viewBox="-3 -3 106 106" aria-hidden="true"><defs><clipPath id="shc"><path d="M6,9 Q28,2 50,10 Q72,2 94,9 Q101,42 88,69 Q76,90 50,99 Q24,90 12,69 Q-1,42 6,9Z" transform="translate(7,7) scale(.86)"/></clipPath></defs><path d="M6,9 Q28,2 50,10 Q72,2 94,9 Q101,42 88,69 Q76,90 50,99 Q24,90 12,69 Q-1,42 6,9Z" fill="#fff" stroke="#1b1f1a" stroke-width="2.5"/><g clip-path="url(#shc)"><rect width="100" height="100" fill="#1d4f91"/><rect width="100" height="31" fill="#c8102e"/><rect y="31" width="100" height="3" fill="#fff"/></g></svg><span class="sb" id="spinBand">SPIN</span><span class="sn" id="spinMain">GO</span></button>
+      </div>
+      <div class="quiz-row" id="quizRow" hidden>
+        <button class="quizbtn" id="quizBtn" type="button"><span class="qmark" aria-hidden="true">?</span><span id="quizBtnText">Win 2 extra spins</span></button>
+        <span class="quiz-left" id="quizLeft"></span>
       </div>
       <div class="remind" id="remind" hidden>
         <p id="readyAt"></p>
@@ -257,6 +276,16 @@ header .wrap{padding-right:56px}
       <button class="reset round" id="reset" type="button" aria-label="Reset everything">RESET</button>
       <div><h3>Reset everything</h3><p>Deletes your travel log and streak, and unlocks a new spin right away.</p></div>
     </div>
+  </div>
+</dialog>
+
+<dialog id="quizDlg" aria-label="Trivia">
+  <div class="pop-card">
+    <div class="pop-top"><h2 id="quizTitle">Trivia</h2><span id="quizSub"></span></div>
+    <p class="qq" id="quizQ"></p>
+    <div class="qopts" id="quizOpts"></div>
+    <p class="qres" id="quizRes" hidden></p>
+    <div class="row2"><button class="x" id="quizClose" type="button">Skip</button></div>
   </div>
 </dialog>
 
@@ -367,7 +396,7 @@ dlg.addEventListener('click',ev=>{if(ev.target===dlg)dlg.close()});
 
 // ---- 18-hour cooldown + reminders ----
 let swReg=null,desktop=null,notifyOn=store.get(NKEY)==='1',notified=false;
-const readyTime=()=>log.length?log[log.length-1].t+COOLDOWN:0;
+const readyTime=()=>{for(let i=log.length-1;i>=0;i--)if(!log[i].b)return log[i].t+COOLDOWN;return 0};
 const gcalLink=t=>{
   const z=d=>new Date(d).toISOString().replace(/[-:]/g,'').replace(/\.\d+/,'');
   return 'https://calendar.google.com/calendar/render?action=TEMPLATE&text='+encodeURIComponent('Somewhere, USA: your next spin is ready')+'&dates='+z(t)+'/'+z(t+15*60e3)+'&details='+encodeURIComponent('Time to find a new place. '+APP_URL);
@@ -387,9 +416,9 @@ const tick=()=>{
   if(!meta){b.disabled=true;return}
   if(demo){demoUI();return}
   if(left>0){
-    b.disabled=true;
-    const m=Math.ceil(left/60000),h=Math.floor(m/60);
-    setSpin('NEXT SPIN',(h?h+'h ':'')+(m%60)+'m');
+    const n=qToday().spins;
+    if(n>0&&!spinning){b.disabled=false;setSpin(n>1?'BONUS \u00d7'+n:'BONUS','GO')}
+    else{b.disabled=true;const m=Math.ceil(left/60000),h=Math.floor(m/60);setSpin('NEXT SPIN',(h?h+'h ':'')+(m%60)+'m')}
     $('remind').hidden=false;
     $('readyAt').innerHTML='Next spin ready <b>'+esc(whenText(r))+'</b>';
     $('gcal').href=gcalLink(r);
@@ -399,6 +428,7 @@ const tick=()=>{
     $('remind').hidden=true;
     if(log.length){document.title='Spin ready · Somewhere, USA';if(notifyOn&&!notified){notified=true;fireNotice()}}
   }
+  quizUI();
 };
 let timer=setInterval(tick,15000);
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)tick()});
@@ -503,8 +533,84 @@ const setupReminders=async()=>{
 };
 
 const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
+// ---- trivia: answer right to win extra spins (2 questions a day, 2 spins each) ----
+const QKEY='discover-america-quiz',QUIZ_TRIES=2,QUIZ_WIN=2;
+let quiz=(()=>{try{const q=JSON.parse(store.get(QKEY));if(q&&Array.isArray(q.asked))return q}catch(e){}return {day:'',tries:0,spins:0,asked:[]}})();
+const saveQuiz=()=>store.set(QKEY,JSON.stringify(quiz));
+const qToday=()=>{const d=dayKey(new Date());if(quiz.day!==d){quiz.day=d;quiz.tries=0;saveQuiz()}return quiz};
+let trivia=null,quizCur=null;
+const DEMO_Q=['demo','What is the capital of the United States?',['Washington, D.C.','New York City','Philadelphia','Chicago'],'Washington, D.C. has been the capital since 1800.'];
+const quizUI=()=>{
+  const row=$('quizRow'),btn=$('quizBtn');
+  if(spinning||$('quizDlg').open){row.hidden=true;return}
+  if(demo){
+    row.hidden=!(demoN>=3&&!demoQuizDone);btn.hidden=false;
+    $('quizBtnText').textContent='Win a bonus demo spin';$('quizLeft').textContent='Answer one trivia question';return;
+  }
+  const q=qToday(),wait=meta&&log.length&&readyTime()>Date.now();
+  if(!wait||q.spins>0){row.hidden=true;return}
+  row.hidden=false;
+  const left=QUIZ_TRIES-q.tries;
+  btn.hidden=left<=0;
+  $('quizBtnText').textContent='Win '+QUIZ_WIN+' extra spins';
+  $('quizLeft').textContent=left>0?'Answer a US geography question · '+left+' of '+QUIZ_TRIES+' left today':'No trivia left today. Your next spin unlocks when the timer runs out.';
+};
+const pickQuestion=()=>{
+  const seen=new Set(quiz.asked);
+  let cats=Object.keys(trivia).filter(k=>trivia[k].some(q=>!seen.has(q[0])));
+  if(!cats.length){quiz.asked=[];seen.clear();cats=Object.keys(trivia)}
+  const c=trivia[cats[Math.floor(Math.random()*cats.length)]].filter(q=>!seen.has(q[0]));
+  return c[Math.floor(Math.random()*c.length)];
+};
+const openQuiz=async()=>{
+  if(spinning)return;
+  let q;
+  if(demo){q=DEMO_Q;demoQuizDone=true}
+  else{
+    if(qToday().tries>=QUIZ_TRIES||quiz.spins>0)return;
+    try{trivia=trivia||await fetch('trivia.json').then(r=>{if(!r.ok)throw 0;return r.json()})}catch(e){$('quizLeft').textContent='Couldn’t load the questions. Check your connection.';return}
+    q=pickQuestion();
+    quiz.tries++;quiz.asked.push(q[0]);saveQuiz();   // opening a question uses a try, answered or not
+  }
+  quizCur={q,done:false,demo};
+  const opts=q[2].map((t,i)=>({t,ok:i===0})).sort(()=>Math.random()-.5);
+  $('quizTitle').textContent=demo?'Bonus spin trivia':'Trivia';
+  $('quizSub').textContent=demo?'Demo':'Question '+quiz.tries+' of '+QUIZ_TRIES+' today';
+  $('quizQ').textContent=q[1];
+  const box=$('quizOpts');box.innerHTML='';
+  opts.forEach(o=>{const b=document.createElement('button');b.type='button';b.className='qopt';b.textContent=o.t;b.dataset.ok=o.ok?'1':'';b.addEventListener('click',()=>answer(b));box.append(b)});
+  $('quizRes').hidden=true;
+  const c=$('quizClose');c.textContent=demo?'Skip':'Skip (uses this try)';c.className='x';
+  const d=$('quizDlg');if(d.showModal)d.showModal();else d.setAttribute('open','');
+  quizUI();
+};
+const answer=b=>{
+  if(!quizCur||quizCur.done)return;
+  quizCur.done=true;
+  const ok=b.dataset.ok==='1',q=quizCur.q;
+  $('quizOpts').querySelectorAll('.qopt').forEach(x=>{x.disabled=true;if(x.dataset.ok)x.classList.add('right')});
+  if(!ok)b.classList.add('wrong');
+  const r=$('quizRes'),c=$('quizClose');r.hidden=false;
+  const note=q[3]?'<small>'+esc(q[3])+'</small>':'';
+  if(quizCur.demo){
+    if(ok)demoBonus=1;
+    r.innerHTML=(ok?'Correct! You won a bonus demo spin.':'Not quite: it’s '+esc(q[2][0])+'. No bonus spin this time.')+note;
+    c.textContent=ok?'Spin now':'Close';c.className=ok?'x go':'x';
+  }else{
+    if(ok){quiz.spins+=QUIZ_WIN;saveQuiz()}
+    const left=QUIZ_TRIES-quiz.tries;
+    r.innerHTML=(ok?'Correct! You won '+QUIZ_WIN+' extra spins.':'Not quite: the answer is '+esc(q[2][0])+'.')+note+
+      (ok?'':'<small>'+(left>0?'You have '+left+' more question today for '+QUIZ_WIN+' extra spins.':'No more questions today. Your next spin unlocks when the timer runs out.')+'</small>');
+    c.textContent=ok?'Spin now':'Close';c.className=ok?'x go':'x';
+  }
+  tick();
+};
+$('quizBtn').addEventListener('click',openQuiz);
+$('quizClose').addEventListener('click',()=>{const go=$('quizClose').classList.contains('go');$('quizDlg').close();if(go)spin()});
+$('quizDlg').addEventListener('close',()=>{quizCur=null;tick()});
+
 // ---- demo mode: 3 spins (big city, town, unincorporated) that never touch the real log ----
-let demo=false,demoN=0,demoData=null,spinning=false;
+let demo=false,demoN=0,demoData=null,spinning=false,demoBonus=0,demoQuizDone=false;
 const DEMO_STEPS=[['big','Big city'],['town','Town'],['uninc','Unincorporated community']];
 const gDemo=el('g',{});svg.insertBefore(gDemo,ring);
 const INITIAL_SIGN=$('signIn').innerHTML;
@@ -520,13 +626,15 @@ const demoUI=()=>{
   const b=$('spin');$('remind').hidden=true;
   if(spinning)return;
   if(demoN<3){b.disabled=false;setSpin('DEMO',(demoN+1)+'/3');$('demoText').textContent='Demo: spin '+(demoN+1)+' of 3, '+DEMO_STEPS[demoN][1].toLowerCase();$('spin').setAttribute('aria-label','Spin')}
-  else{b.disabled=false;setSpin('DEMO','EXIT');b.setAttribute('aria-label','Exit demo');$('demoText').textContent='Demo complete. Tap the shield to go back to your game.'}
+  else if(demoBonus===1){b.disabled=false;setSpin('BONUS','GO');b.setAttribute('aria-label','Bonus spin');$('demoText').textContent='Demo: you won a bonus spin!'}
+  else{b.disabled=false;setSpin('DEMO','EXIT');b.setAttribute('aria-label','Exit demo');$('demoText').textContent=demoQuizDone?'Demo complete. Tap the shield to go back to your game.':'Demo: answer the trivia for a bonus spin, or tap the shield to exit.'}
+  quizUI();
 };
 const startDemo=async()=>{
   if(spinning)return;
   $('setDlg').close();
   try{demoData=demoData||await fetch('demo.json').then(r=>{if(!r.ok)throw 0;return r.json()})}catch(e){$('note').textContent='Couldn\u2019t load the demo. Try again.';return}
-  demo=true;demoN=0;gDemo.innerHTML='';gPast.style.display='none';
+  demo=true;demoN=0;demoBonus=0;demoQuizDone=false;gDemo.innerHTML='';gPast.style.display='none';
   $('demoBar').hidden=false;resetView();
   $('signIn').innerHTML='<div class="k">Demo</div><div class="name">Three spins</div><div class="where">A big city, a town, a tiny community.</div>';
   $('note').textContent='Demo spins aren\u2019t saved to your travel log.';
@@ -545,7 +653,7 @@ $('setDlg').addEventListener('click',ev=>{if(ev.target===$('setDlg'))$('setDlg')
 const rd=$('resetDlg');
 $('reset').addEventListener('click',()=>{
   $('setDlg').close();
-  $('resetText').textContent=log.length?'This deletes your travel log ('+log.length+(log.length===1?' place':' places')+') and your '+streak()+'-day streak, and unlocks a new spin right away. It can\u2019t be undone.':'Your travel log is already empty. Resetting also turns off notifications.';
+  $('resetText').textContent=log.length?'This deletes your travel log ('+log.length+(log.length===1?' place':' places')+') and your '+streak()+'-day streak, and unlocks a new spin right away. It can\u2019t be undone.':'Your travel log is already empty.';
   if(rd.showModal)rd.showModal();else rd.setAttribute('open','');
 });
 $('resetNo').addEventListener('click',()=>rd.close());
@@ -553,26 +661,35 @@ rd.addEventListener('click',ev=>{if(ev.target===rd)rd.close()});
 $('resetYes').addEventListener('click',()=>{
   rd.close();
   if(demo){demo=false;demoN=0;gDemo.innerHTML='';gPast.style.display='';$('demoBar').hidden=true}
-  log=[];save();notified=false;
+  log=[];save();notified=false;qToday().spins=0;saveQuiz();
   $('q').value='';renderLog();resetView();restoreMain();tick();
   $('note').textContent='Everything\u2019s been reset. Press spin to start a new log.';
 });
 const spin=async()=>{
   if(!meta||spinning)return;
-  if(!demo&&readyTime()>Date.now())return;
-  if(demo&&demoN>=3){exitDemo();return}
+  const bonus=!demo&&readyTime()>Date.now();
+  if(bonus&&!(qToday().spins>0))return;
+  if(demo&&demoN>=3&&demoBonus!==1){exitDemo();return}
   if(demo&&!demoData)return;
   const b=$('spin');b.disabled=true;setSpin('SPINNING','…');clearInterval(timer);
   spinning=true;
   const isDemo=demo;
   let pick=null,got;
-  if(isDemo){const list=demoData[DEMO_STEPS[demoN][0]];pick=list[Math.floor(Math.random()*list.length)];got=Promise.resolve()}
+  const demoExtra=isDemo&&demoN>=3;
+  if(isDemo){const list=demoData[demoExtra?DEMO_STEPS[Math.floor(Math.random()*3)][0]:DEMO_STEPS[demoN][0]];pick=list[Math.floor(Math.random()*list.length)];got=Promise.resolve()}
   else{const idx=Math.floor(Math.random()*meta.total);got=loadChunk(Math.floor(idx/meta.chunk)).then(rows=>{pick=rows[idx%meta.chunk]})}
   let pickReady=!isDemo?false:true;got.then(()=>{pickReady=true});
   const sign=$('sign');sign.classList.add('spinning');$('facts').hidden=true;
   const steps=reduce?0:26;let i=0;
   const finish=()=>{
     sign.classList.remove('spinning');spinning=false;
+    if(demoExtra){
+      $('signIn').innerHTML=signHTML(pick,'Demo bonus spin',true);setPin(pick,true);
+      $('facts').innerHTML=factsHTML(pick);$('facts').hidden=false;
+      gDemo.append(el('circle',{class:'past',cx:pick[6],cy:pick[7],r:4.5}));
+      demoBonus=2;$('note').textContent='That\u2019s the demo. Tap the shield to exit.';
+      tick();timer=setInterval(tick,15000);return;
+    }
     if(isDemo){
       const label='Demo spin '+(demoN+1)+' of 3: '+DEMO_STEPS[demoN][1];
       $('signIn').innerHTML=signHTML(pick,label,true);setPin(pick,true);
@@ -581,9 +698,11 @@ const spin=async()=>{
       demoN++;$('note').textContent=demoN<3?'Next: '+DEMO_STEPS[demoN][1].toLowerCase()+'.':'That\u2019s the demo. Tap the shield to exit.';
       tick();timer=setInterval(tick,15000);return;
     }
-    const e={t:Date.now(),p:pick};log.push(e);save();notified=false;
+    const e={t:Date.now(),p:pick};
+    if(bonus){e.b=1;qToday().spins=Math.max(0,quiz.spins-1);saveQuiz()}
+    log.push(e);save();notified=false;
     showCurrent(e,true);renderLog();
-    $('note').textContent='A new spin unlocks 18 hours after the last one.';
+    $('note').textContent=bonus&&quiz.spins>0?'Bonus spin! One more waiting for you.':bonus?'Bonus spin! Your next regular spin unlocks 18 hours after the last one.':'A new spin unlocks 18 hours after the last one.';
     tick();timer=setInterval(tick,15000);
   };
   const step=()=>{
