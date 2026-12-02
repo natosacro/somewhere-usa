@@ -30,8 +30,11 @@ code shown there. After each regular spin the app schedules a push for the momen
 ready, so it arrives even when the app is closed. "In-app alert" pops up only while the app is open.
 As a backup, "Add alarm to calendar" downloads an event with an alarm (or use Google Calendar).
 
-Holidays: fireworks when you open the app on the 4th of July; snow and a Santa hat on the shield
-from December 1 to 25. Preview them with `?fx=july4` or `?fx=xmas` at the end of the address.
+Holidays: the eagle wears a Santa hat and scarf from December 1 to 24; from 6 pm on Christmas Eve
+through Christmas Day, Santa's sleigh flies instead, and on Thanksgiving a turkey does. December 1-25
+also brings snow and a Santa hat on the shield. Opening the app on Christmas Day shows "Christ is
+born!", on Easter Sunday "Christ is risen!", and on the 4th of July fireworks. Preview with `?fx=xmas`,
+`santa`, `turkey`, `christmas`, `easter` or `july4` at the end of the address.
 
 ## Run it on a computer (for developers)
 
