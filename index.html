@@ -1,0 +1,580 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Somewhere, USA</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Overpass:wght@400;600;800;900&display=swap" rel="stylesheet">
+<script type="application/json" id="claude-artifacts-manifest">{"permissions":["notifications"]}</script>
+<style>
+/* VOICE everyday, a small ritual with road-trip cheer
+   IDEA US highway guide signs over a road-atlas map: each spin arrives as a green city sign
+   PICTURE lower 48 plus AK/HI insets, a yellow pin hopping during the spin, past finds as small dots
+   COLOUR atlas paper ground, sign green #0e6b3c, sign white, warning yellow #ffc72c, red pin edge
+   TYPE Overpass (Highway Gothic lineage) 900 for signs, 400/600 for text
+   LAYOUT laptop: map + facts left, sign + spin + reminder + stats right; phone: map, sign, buttons, facts */
+:root{color-scheme:light dark;--bg:light-dark(#f3f1ea,#11160f);--ink:light-dark(#1b1f1a,#eef0e8);--muted:light-dark(#5b6157,#a9b0a2);--land:light-dark(#dfe6d3,#243022);--landb:light-dark(#fbfaf5,#11160f);--green:#0e6b3c;--greend:#0a5530;--link:light-dark(#0e6b3c,#6fd39b);--yellow:#ffc72c;--red:#c8102e;--line:light-dark(#d6d3c6,#2c3528);--card:light-dark(#fff,#182016)}
+:root[data-theme=light]{color-scheme:light}
+:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+[hidden]{display:none!important}
+body{background:var(--bg);color:var(--ink);font:16px/1.55 Overpass,system-ui,sans-serif;overflow-x:clip}
+.band{padding-left:max(5vw,16px,env(safe-area-inset-left,0px));padding-right:max(5vw,16px,env(safe-area-inset-right,0px))}
+.wrap{max-width:1240px;margin:0 auto}
+header{padding-block:22px 6px}
+header .wrap{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:6px 20px}
+.brand{display:flex;align-items:center;gap:clamp(12px,2vw,20px)}
+.logo{width:clamp(100px,13vw,156px);height:auto;flex:none;overflow:visible;position:relative;z-index:20}
+.eagle{cursor:pointer;outline:none;-webkit-tap-highlight-color:transparent;-webkit-user-select:none;user-select:none}
+.eagle:focus{outline:none}
+.eagle.kbd:focus-visible{outline:3px solid var(--red);outline-offset:4px;border-radius:12px}
+.wing{transform-origin:112px 86px}
+.eagle.flying .wing.near{animation:flap .42s ease-in-out infinite}
+.eagle.flying .wing.far{animation:flap .42s ease-in-out -.06s infinite}
+@keyframes flap{0%,100%{transform:rotate(-6deg)}50%{transform:rotate(72deg) scale(1,.75)}}
+h1{font-weight:900;font-size:clamp(32px,5vw,48px);line-height:1.05;letter-spacing:-.02em;margin:0}
+.tag{display:block;font-size:17px;font-weight:600;color:var(--muted);letter-spacing:0;margin-top:4px}
+.today{color:var(--muted);font-weight:600}
+main{padding-block:14px 40px}
+.grid{display:grid;grid-template-columns:minmax(0,1.55fr) minmax(0,1fr);gap:28px;align-items:start}
+.left,.side{display:flex;flex-direction:column;gap:16px}
+.map{position:relative;aspect-ratio:860/505;width:100%}
+.map svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
+.st{fill:var(--land);stroke:var(--landb);stroke-width:1.2;stroke-linejoin:round;transition:fill .3s}
+.st.on{fill:color-mix(in srgb,var(--green) 38%,var(--land))}
+.past{fill:var(--green);opacity:.55}
+.pin .head{fill:var(--yellow);stroke:var(--red);stroke-width:3}
+.pin .stem{stroke:var(--ink);stroke-width:2.5}
+.pin.drop{animation:drop .5s cubic-bezier(.3,1.6,.5,1)}
+@keyframes drop{from{transform:var(--t) translateY(-40px)}to{transform:var(--t)}}
+.ring{fill:none;stroke:var(--red);stroke-width:2;opacity:0}
+.ring.go{animation:ring 1.2s ease-out 2}
+@keyframes ring{from{r:6;opacity:.9}to{r:42;opacity:0}}
+.sign{background:var(--green);color:#fff;border-radius:14px;padding:6px;box-shadow:0 2px 0 var(--greend)}
+.sign-in{border:3px solid #fff;border-radius:10px;padding:18px 20px 16px;min-height:212px;display:flex;flex-direction:column;justify-content:center}
+.sign .k{font-weight:600;font-size:15px;opacity:.85}
+.sign .name{font-weight:900;font-size:clamp(34px,4.2vw,50px);line-height:1.02;letter-spacing:-.01em;overflow-wrap:anywhere;margin:4px 0 6px}
+.sign .where{font-weight:600;font-size:18px;line-height:1.3}
+.sign .pop{margin-top:14px;display:inline-flex;align-self:flex-start;gap:8px;align-items:baseline;border-top:2px solid rgba(255,255,255,.6);padding-top:8px;font-weight:800;font-size:22px;white-space:nowrap}
+.sign .pop small{font-size:14px;font-weight:600;opacity:.85}
+.sign .pop.unk{font-size:18px}
+.sign.spinning .name{filter:blur(.6px)}
+.btns{display:flex;align-items:center;gap:16px}
+button,.btn{font:800 18px/1 Overpass,system-ui,sans-serif;border-radius:10px;padding:16px 22px;min-height:52px;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:10px;text-decoration:none;border:0;color:inherit}
+.shield{position:relative;flex:none;width:132px;height:132px;padding:0;background:none;border-radius:0;color:#fff;display:block;transition:transform .15s}
+.shield svg{position:absolute;inset:0;width:100%;height:100%;filter:drop-shadow(0 3px 0 rgba(0,0,0,.25))}
+.shield .sb{position:absolute;left:0;right:0;top:20%;text-align:center;font-weight:900;font-size:15px;letter-spacing:.06em}
+.shield .sn{position:absolute;left:8%;right:8%;top:43%;text-align:center;font-weight:900;font-size:40px;line-height:1;white-space:nowrap}
+.shield .sn.sm{font-size:20px;top:50%}
+.shield:hover:not(:disabled){transform:scale(1.05) rotate(-2deg)}
+.shield:active:not(:disabled){transform:scale(.97)}
+.shield:disabled{cursor:default}
+.shield:disabled svg{filter:grayscale(.85) opacity(.55)}
+.shield:disabled span{color:#fff;text-shadow:0 1px 2px rgba(0,0,0,.4)}
+.shield:focus-visible{outline:3px solid var(--red);outline-offset:4px;border-radius:50%}
+.btn.maps{background:var(--card);color:var(--ink);border:2px solid var(--ink);flex:1 1 0}
+.btn.maps:hover{background:var(--ink);color:var(--bg)}
+.btn[aria-disabled=true]{opacity:.4;pointer-events:none}
+button:focus-visible,.btn:focus-visible,input:focus-visible{outline:3px solid var(--red);outline-offset:3px}
+.note{color:var(--muted);font-size:14px;margin:0}
+.remind{border:1px solid var(--line);background:var(--card);border-radius:10px;padding:12px 14px;display:flex;flex-direction:column;gap:10px}
+.remind p{margin:0;font-weight:600}
+.remind p b{font-weight:900}
+.remind .row{display:flex;flex-wrap:wrap;gap:8px}
+.small{font-size:15px;padding:10px 14px;min-height:44px;border:2px solid var(--ink);background:transparent;color:var(--ink)}
+.small:hover{background:var(--ink);color:var(--bg)}
+.small[aria-pressed=true]{background:var(--green);border-color:var(--green);color:#fff}
+.remind .msg{font-size:14px;color:var(--muted)}
+.facts{margin:0;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:1px;background:var(--line);border:1px solid var(--line);border-radius:10px;overflow:hidden}
+.facts div{background:var(--card);padding:10px 14px}
+.facts dt{font-size:13px;color:var(--muted);font-weight:600}
+.facts dd{margin:0;font-weight:800;font-size:17px;overflow-wrap:anywhere}
+.coord{white-space:nowrap}
+.stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));border-top:2px solid var(--ink);padding-top:10px;gap:10px;color:var(--muted);font-weight:600;font-size:14px;line-height:1.25}
+.stats b{display:block;color:var(--ink);font-size:34px;font-weight:900;line-height:1.1}
+.log{margin-top:36px;border-top:2px solid var(--ink);padding-top:14px}
+.log-h{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:10px 20px}
+h2{font-size:26px;font-weight:900;letter-spacing:-.01em;margin:0}
+.search{display:flex;align-items:center;gap:10px;flex:0 1 380px}
+.search input{font:16px Overpass,system-ui,sans-serif;width:100%;padding:11px 14px;border:2px solid var(--ink);border-radius:10px;background:var(--card);color:var(--ink)}
+.count{color:var(--muted);font-size:14px;white-space:nowrap}
+ol.trips{list-style:none;margin:12px 0 0;padding:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(270px,1fr));gap:10px}
+.trip{display:flex;align-items:stretch;background:var(--card);border:1px solid var(--line);border-radius:10px;overflow:hidden}
+.trip:hover{border-color:var(--ink)}
+.trip button{flex:1;display:flex;gap:12px;align-items:center;justify-content:flex-start;text-align:left;background:none;padding:10px 12px;min-height:0;font:inherit;border-radius:0}
+.trip .d{background:var(--green);color:#fff;border-radius:6px;padding:4px 7px;font-weight:800;font-size:13px;text-align:center;line-height:1.15;white-space:nowrap}
+.trip .t{flex:1}
+.trip .t b{display:block;font-weight:800;line-height:1.2}
+.trip .t span{font-size:14px;color:var(--muted)}
+.trip a{color:var(--link);font-weight:800;font-size:14px;white-space:nowrap;display:flex;align-items:center;padding:0 14px}
+.empty{color:var(--muted);margin:10px 0 0}
+dialog{border:0;padding:0;background:transparent;color:var(--ink);width:min(560px,calc(100vw - 32px));max-height:calc(100svh - 32px)}
+dialog::backdrop{background:rgba(10,20,12,.55)}
+.pop-card{background:var(--bg);border-radius:16px;padding:14px;display:flex;flex-direction:column;gap:12px}
+.pop-top{display:flex;justify-content:space-between;align-items:center;gap:10px}
+.pop-top span{color:var(--muted);font-weight:600;font-size:14px}
+.pop-card .facts{grid-template-columns:repeat(2,minmax(0,1fr))}
+.pop-card .sign-in{min-height:0}
+.pop-card .btn.maps{flex:none}
+.x{background:var(--card);border:2px solid var(--ink);min-height:40px;padding:8px 14px;font-size:15px;color:var(--ink)}
+footer{color:var(--muted);font-size:13px;padding-block:0 28px}
+.hright{display:flex;align-items:center;gap:14px}
+.gear{width:48px;height:48px;min-height:0;padding:0;border-radius:50%;background:var(--card);border:2px solid var(--ink);color:var(--ink)}
+.gear svg{transition:transform .4s}
+.gear:hover svg{transform:rotate(60deg)}
+.demo-bar{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;background:var(--yellow);color:#1b1f1a;border-radius:10px;padding:10px 14px;font-weight:800}
+.demo-bar .exit{border-color:#1b1f1a;color:#1b1f1a}
+.demo-bar .exit:hover{background:#1b1f1a;color:var(--yellow)}
+.set-item{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:14px 16px}
+.set-item h3{margin:0 0 4px;font-size:19px;font-weight:900}
+.set-item p,.pop-card>p{margin:0 0 12px}
+.pop-card h2{font-size:24px}
+.small.go{background:var(--yellow);border-color:var(--yellow);color:#1b1f1a}
+.danger{margin-top:40px;padding-top:24px;border-top:1px solid var(--line);display:flex;flex-direction:column;align-items:center;gap:10px;text-align:center}
+.reset{background:var(--red);color:#fff;font-size:20px;padding:18px 36px;min-height:60px;border-radius:12px;box-shadow:0 3px 0 #8a0b20}
+.reset:hover{filter:brightness(1.08)}
+.reset:active{transform:translateY(2px);box-shadow:0 1px 0 #8a0b20}
+.small-r{font-size:16px;padding:12px 20px;min-height:48px}
+.row2{display:flex;justify-content:flex-end;gap:10px;flex-wrap:wrap}
+@media(max-width:820px){.grid{grid-template-columns:minmax(0,1fr);gap:18px}.sign-in{min-height:180px}.facts{grid-template-columns:repeat(2,minmax(0,1fr))}.side,.left{display:contents}.map{order:1}.demo-bar{order:2}#sign{order:2}.btns{order:3}.remind{order:4}.note{order:5}.left>.facts{order:6}.stats{order:7}}
+@media(max-width:480px){.tag{font-size:14px}.logo{width:76px}}
+@media(prefers-reduced-motion:reduce){.pin.drop,.ring.go{animation:none}}
+</style>
+</head>
+<body>
+
+<header class="band"><div class="wrap">
+  <div class="brand"><svg class="logo eagle" viewBox="0 0 240 160" role="button" tabindex="0" aria-label="Bald eagle: click to watch it fly"><title>Click me</title>
+<g class="wing far"><path d="M94,86 C88,60 92,34 104,12 L112,2 L113,16 L124,4 L123,20 L136,10 L131,26 L146,20 L136,36 C122,56 114,72 112,90Z" fill="#24150a"/></g>
+<path d="M170,84 L212,74 L222,82 L216,90 L222,98 L212,108 L170,100Z" fill="#fff" stroke="#c9c4b8" stroke-width="1.2"/>
+<path d="M180,86 L214,80 M182,92 L218,90 M180,97 L214,101" stroke="#d9d4c8" stroke-width="1.2"/>
+<path d="M66,94 C84,76 132,72 168,82 C184,86 190,94 180,100 C152,112 100,114 70,106Z" fill="#4a2c17"/>
+<path d="M84,100 C110,106 150,104 176,96 C160,108 110,112 84,100Z" fill="#3a2212"/>
+<path d="M108,104 L102,118 L106,118 L110,110 L112,120 L116,120 L114,108Z M124,104 L120,117 L124,117 L127,110 L130,119 L134,118 L130,106Z" fill="#f5b400"/>
+<path d="M56,70 C70,66 84,70 92,76 L101,80 L94,84 L103,88 L94,92 L99,97 L88,100 C78,104 64,104 54,100 C44,97 39,90 41,83 C43,75 48,71 56,70Z" fill="#fff"/>
+<path d="M47,78 C38,76 28,80 23,87 C22,92 26,94 29,91 C31,88 37,89 47,92Z" fill="#f5b400"/>
+<path d="M23,87 C22,92 26,94 29,91 C27,91 25,90 23,87Z" fill="#b57f00"/>
+<circle cx="55" cy="80" r="3" fill="#f5b400"/><circle cx="54.6" cy="80" r="1.6" fill="#111"/>
+<path d="M48,76 C53,74 58,74.5 62,77" stroke="#6f6a60" stroke-width="2" fill="none" stroke-linecap="round"/>
+<g class="wing near"><path d="M98,88 C104,62 122,36 150,16 L166,4 L163,18 L182,6 L176,22 L196,13 L187,29 L206,26 L192,41 L208,44 L188,54 C162,68 140,80 128,92Z" fill="#3a2213"/><path d="M104,85 C112,64 128,46 150,30 C146,52 136,72 122,90Z" fill="#5c3a20"/><path d="M150,30 C164,34 176,38 190,42" stroke="#24150a" stroke-width="1.5" fill="none"/></g>
+</svg><h1>Somewhere, USA<span class="tag">Discover America one spin at a time</span></h1></div>
+  <div class="hright"><span class="today" id="today"></span><button class="gear" id="gear" type="button" aria-label="Settings" title="Settings"><svg viewBox="0 0 24 24" aria-hidden="true" width="26" height="26"><path fill="currentColor" d="M19.4 13c.04-.33.06-.66.06-1s-.02-.67-.06-1l2.11-1.65a.5.5 0 0 0 .12-.64l-2-3.46a.5.5 0 0 0-.61-.22l-2.49 1a7.3 7.3 0 0 0-1.73-1l-.38-2.65A.49.49 0 0 0 14 2h-4a.49.49 0 0 0-.49.42l-.38 2.65c-.63.26-1.21.6-1.73 1l-2.49-1a.5.5 0 0 0-.61.22l-2 3.46a.49.49 0 0 0 .12.64L4.53 11c-.04.33-.07.67-.07 1s.03.67.07 1l-2.11 1.65a.5.5 0 0 0-.12.64l2 3.46c.12.22.38.3.61.22l2.49-1c.52.4 1.1.74 1.73 1l.38 2.65c.04.24.25.42.49.42h4c.25 0 .45-.18.49-.42l.38-2.65c.63-.26 1.21-.6 1.73-1l2.49 1c.23.08.49 0 .61-.22l2-3.46a.5.5 0 0 0-.12-.64L19.4 13zM12 15.5A3.5 3.5 0 1 1 12 8.5a3.5 3.5 0 0 1 0 7z"/></svg></button></div>
+</div></header>
+
+<main class="band"><div class="wrap">
+  <div class="grid">
+    <div class="left">
+      <div class="map"><svg id="svg" viewBox="22 2 860 505" role="img" aria-label="Map of the United States with the latest place pinned"></svg></div>
+      <dl class="facts" id="facts" hidden></dl>
+    </div>
+    <div class="side">
+      <div class="demo-bar" id="demoBar" hidden><span id="demoText"></span><button class="small exit" id="demoExit" type="button" hidden>Exit demo</button></div>
+      <div class="sign" id="sign"><div class="sign-in" id="signIn">
+        <div class="k">Next stop</div>
+        <div class="name">Where to?</div>
+        <div class="where">Spin and see.</div>
+      </div></div>
+      <div class="btns">
+        <button id="spin" class="shield" type="button" disabled aria-label="Spin"><svg viewBox="-3 -3 106 106" aria-hidden="true"><defs><clipPath id="shc"><path d="M6,9 Q28,2 50,10 Q72,2 94,9 Q101,42 88,69 Q76,90 50,99 Q24,90 12,69 Q-1,42 6,9Z" transform="translate(7,7) scale(.86)"/></clipPath></defs><path d="M6,9 Q28,2 50,10 Q72,2 94,9 Q101,42 88,69 Q76,90 50,99 Q24,90 12,69 Q-1,42 6,9Z" fill="#fff" stroke="#1b1f1a" stroke-width="2.5"/><g clip-path="url(#shc)"><rect width="100" height="100" fill="#1d4f91"/><rect width="100" height="31" fill="#c8102e"/><rect y="31" width="100" height="3" fill="#fff"/></g></svg><span class="sb" id="spinBand">SPIN</span><span class="sn" id="spinMain">GO</span></button>
+        <a class="btn maps" id="maps" href="#" target="_blank" rel="noopener" aria-disabled="true">Open in Google Maps</a>
+      </div>
+      <div class="remind" id="remind" hidden>
+        <p id="readyAt"></p>
+        <div class="row">
+          <button class="small" id="notify" type="button" hidden aria-pressed="false">Notify me</button>
+          <button class="small" id="install" type="button" hidden>Install as app for notifications</button>
+          <a class="btn small" id="gcal" href="#" target="_blank" rel="noopener">Add to Google Calendar</a>
+        </div>
+        <span class="msg" id="remindMsg"></span>
+      </div>
+      <p class="note" id="note">Loading places…</p>
+      <div class="stats"><span><b id="sPlaces">0</b>places found</span><span><b id="sStates">0</b>of 50 states + DC</span><span><b id="sStreak">0</b>day streak</span></div>
+    </div>
+  </div>
+
+  <section class="log">
+    <div class="log-h">
+      <h2>Travel log</h2>
+      <label class="search"><input id="q" type="search" placeholder="Search town, county or state" autocomplete="off" aria-label="Search the travel log"><span class="count" id="count"></span></label>
+    </div>
+    <ol class="trips" id="trips"></ol>
+    <p class="empty" id="empty">Your discoveries will collect here, one every 18 hours.</p>
+  </section>
+
+  <section class="danger">
+    <button class="reset" id="reset" type="button">Reset everything</button>
+    <p class="note">Deletes your travel log and streak, and unlocks a new spin right away.</p>
+  </section>
+</div></main>
+
+<dialog id="dlg" aria-label="Place details">
+  <div class="pop-card">
+    <div class="pop-top"><span id="dlgWhen"></span><button class="x" id="dlgClose" type="button">Close</button></div>
+    <div class="sign"><div class="sign-in" id="dlgSign"></div></div>
+    <dl class="facts" id="dlgFacts"></dl>
+    <a class="btn maps" id="dlgMaps" href="#" target="_blank" rel="noopener">Open in Google Maps</a>
+  </div>
+</dialog>
+
+<dialog id="setDlg" aria-label="Settings">
+  <div class="pop-card">
+    <div class="pop-top"><h2>Settings</h2><button class="x" id="setClose" type="button">Close</button></div>
+    <div class="set-item">
+      <h3>Demo mode</h3>
+      <p>Show someone how it works: three spins in a row, landing on a big city, a town and an unincorporated community. Your travel log and spin timer stay exactly as they are.</p>
+      <button class="small go" id="demoStart" type="button">Start demo</button>
+    </div>
+  </div>
+</dialog>
+
+<dialog id="resetDlg" aria-label="Confirm reset">
+  <div class="pop-card">
+    <h2>Reset everything?</h2>
+    <p id="resetText">This deletes your travel log and streak. It can't be undone.</p>
+    <div class="row2"><button class="x" id="resetNo" type="button">Cancel</button><button class="reset small-r" id="resetYes" type="button">Yes, reset</button></div>
+  </div>
+</dialog>
+
+<template id="flagLogo"><svg xmlns="http://www.w3.org/2000/svg" class="flaglogo" viewBox="-4 -4 210 134" role="img" aria-label="Somewhere, USA logo: the United States filled with the American flag"><defs><path id="lgu" d="M10.0,3.1L10.4,1.1L10.8,1.0L12.5,2.7L14.5,3.6L15.2,3.4L15.4,4.0L16.3,4.0L16.3,5.0L16.8,5.4L16.5,6.9L16.2,7.0L16.5,7.8L16.6,6.5L17.7,5.1L17.5,4.7L17.6,5.1L17.1,5.6L16.7,5.1L16.7,4.2L16.3,3.7L17.0,2.3L16.5,2.8L15.8,2.4L15.5,1.1L16.0,1.6L16.1,1.1L16.7,1.2L17.1,1.6L16.8,1.8L16.9,2.0L17.2,1.8L17.5,2.7L17.5,2.2L17.8,2.2L17.8,1.5L17.5,1.5L17.4,2.0L17.1,1.5L17.1,0.3L17.4,0.0L104.8,12.0L104.8,10.2L105.5,10.2L105.9,10.6L106.4,13.1L109.1,13.7L109.3,14.2L111.9,13.6L113.0,14.0L112.8,14.5L113.5,14.5L113.9,15.4L114.2,14.9L114.9,14.8L115.2,15.3L116.8,16.1L118.7,15.2L119.2,15.9L121.2,15.7L122.0,16.2L123.4,16.0L119.0,18.6L115.2,22.5L115.6,22.8L119.1,21.3L119.6,21.7L119.4,22.1L120.2,21.2L120.2,22.0L119.3,22.3L119.0,23.1L119.6,22.6L120.7,23.2L125.3,20.7L127.7,18.4L129.0,18.2L129.4,18.6L128.6,18.8L127.8,19.8L127.2,21.6L128.1,20.7L129.7,21.2L130.9,22.7L132.1,22.4L132.6,22.8L133.1,22.7L133.1,22.2L133.5,22.6L134.8,21.5L138.7,20.6L138.7,22.0L140.2,22.1L141.6,21.4L141.9,22.9L141.5,23.0L141.5,23.2L142.2,23.3L142.7,23.8L143.0,23.7L142.9,23.3L144.1,23.7L143.9,24.3L141.1,24.5L140.1,24.1L140.0,25.1L138.9,24.4L137.3,24.2L136.7,24.9L134.8,25.2L133.8,26.9L133.4,26.5L133.9,25.5L133.2,25.7L132.6,26.7L132.3,26.0L132.3,26.5L130.7,29.4L130.7,30.2L130.0,30.5L129.6,32.3L131.4,30.4L131.9,29.0L132.8,28.5L131.5,32.2L131.5,34.0L130.9,35.3L131.0,36.5L130.5,38.6L131.2,40.8L131.2,43.3L132.5,45.9L133.3,46.2L135.3,44.9L136.5,41.9L136.3,39.2L134.9,36.3L135.2,35.4L134.8,34.2L135.5,32.7L135.4,31.1L135.9,30.7L136.0,29.9L136.8,29.6L137.6,28.3L137.6,30.4L137.8,29.4L138.1,29.5L137.8,30.3L137.9,30.5L138.2,29.6L138.1,27.9L139.5,27.2L138.8,26.6L139.3,25.7L139.1,25.4L140.0,25.2L141.0,25.7L141.9,25.7L142.3,26.3L144.9,27.1L145.5,28.3L144.9,28.3L145.7,29.8L145.7,31.6L145.1,32.2L145.0,33.2L144.1,33.8L144.0,34.7L144.9,35.3L146.1,33.3L147.0,32.7L147.9,32.9L148.4,33.6L149.7,37.6L149.7,39.4L149.1,40.2L148.9,39.7L149.1,39.4L148.6,39.6L148.5,40.8L147.8,41.4L147.9,42.4L147.0,44.3L148.9,44.9L149.2,44.5L150.5,45.4L152.1,44.5L153.1,44.4L154.5,42.9L157.7,41.0L161.3,37.8L162.1,36.6L161.2,35.3L161.0,34.4L163.3,33.4L165.5,33.2L166.3,33.5L168.3,33.0L170.5,31.2L170.0,29.8L170.4,29.4L169.5,28.9L169.5,28.1L173.2,23.5L184.7,20.5L184.6,19.4L185.0,19.0L185.6,19.1L186.1,18.5L186.6,18.9L186.5,18.0L187.1,18.0L186.7,17.2L187.6,15.3L187.1,14.0L187.6,12.7L187.4,11.4L188.9,7.1L189.6,7.1L189.8,7.9L190.3,8.1L192.0,6.7L194.0,7.5L195.9,13.9L197.3,14.0L197.6,15.5L198.2,16.0L198.8,15.7L200.0,17.1L199.2,18.6L198.9,18.2L198.8,18.7L198.3,18.7L198.5,19.6L197.5,19.4L197.6,20.0L197.1,20.6L196.5,20.0L196.3,20.2L196.7,20.7L196.2,21.6L196.4,22.0L195.7,22.1L195.7,21.4L196.1,21.4L195.7,20.7L195.2,22.1L194.9,21.4L194.5,21.5L194.3,20.8L194.0,20.9L194.4,21.2L194.3,21.9L194.0,22.0L194.2,23.3L194.0,23.0L193.6,23.7L193.0,23.6L192.9,24.3L192.0,25.3L191.7,25.0L191.3,25.4L191.1,24.9L191.0,25.0L190.8,25.3L191.0,25.1L191.2,25.4L190.1,27.7L189.8,29.8L190.2,30.7L190.8,30.9L190.1,31.6L189.8,32.7L190.9,32.9L191.4,33.5L191.4,34.0L192.5,34.8L193.8,34.2L193.2,33.3L192.6,33.2L193.4,33.1L194.2,34.1L194.3,35.5L194.1,34.9L192.9,35.4L191.1,37.0L191.9,36.0L191.8,35.5L191.6,35.3L191.4,36.1L189.5,37.3L189.4,37.7L187.8,38.3L187.6,38.8L187.6,38.4L184.4,39.5L182.3,41.4L182.2,41.5L182.0,41.9L182.0,42.0L185.9,40.3L186.8,39.3L187.0,39.8L187.6,39.9L188.5,39.4L184.7,42.5L181.7,43.8L181.3,43.6L180.7,44.3L181.7,44.2L182.1,47.5L180.2,52.2L179.7,52.2L179.7,51.1L178.9,51.3L177.2,50.2L178.6,52.5L179.5,52.9L180.1,54.7L179.8,56.6L179.0,58.1L178.2,61.7L177.9,61.7L177.5,60.7L177.8,58.3L178.2,57.8L177.9,57.5L177.4,57.9L177.3,56.8L177.0,56.9L177.0,56.4L176.6,56.2L177.1,57.4L176.9,58.0L176.4,56.5L175.6,56.2L175.1,55.4L175.6,54.5L174.9,54.5L175.2,53.3L174.6,53.7L174.7,52.7L174.8,52.7L175.0,52.9L175.1,52.9L174.7,52.2L174.8,51.6L175.4,50.7L175.4,50.2L174.0,52.2L174.6,52.9L174.2,54.3L175.8,57.6L174.5,57.0L172.9,56.7L176.2,58.1L176.4,59.6L176.1,59.7L176.7,60.6L176.7,61.1L176.1,60.8L176.5,61.2L176.3,61.4L176.9,62.0L176.9,62.5L178.1,62.6L181.4,68.1L181.7,70.3L179.9,71.6L178.4,74.2L177.7,73.9L176.9,74.1L174.8,75.6L173.8,77.2L173.5,78.9L171.9,79.0L170.3,80.0L169.5,81.4L169.4,83.0L168.8,83.9L168.0,84.0L168.1,84.5L166.6,86.3L164.8,87.1L165.0,87.9L163.6,89.3L163.7,89.9L163.0,90.5L162.5,93.8L162.1,94.3L162.4,96.9L163.7,100.5L165.4,103.3L167.5,105.7L167.9,108.1L171.2,113.9L171.6,118.8L171.6,119.4L171.3,119.1L171.0,119.7L170.9,121.1L171.5,119.9L171.6,120.6L170.3,123.0L168.1,124.7L167.9,124.4L170.2,122.8L170.9,121.4L169.5,122.3L167.8,122.6L166.1,119.5L165.3,119.3L164.7,119.6L163.5,117.2L163.0,116.8L162.6,117.2L162.1,116.9L161.3,115.3L158.9,112.2L159.3,112.1L160.1,110.9L160.1,110.4L159.5,110.6L159.0,111.9L158.2,110.7L158.4,105.7L157.6,104.6L156.6,104.8L155.7,103.5L154.9,103.2L154.7,102.5L152.0,100.7L150.7,101.1L150.8,101.9L147.8,103.1L148.1,103.5L149.5,102.6L148.0,103.7L146.7,103.5L146.3,102.2L142.4,100.6L140.5,100.6L135.3,101.9L136.3,101.4L135.7,100.9L135.2,99.7L134.9,101.4L135.1,101.8L134.1,101.9L134.8,101.5L134.3,101.2L133.4,101.6L131.3,101.4L130.0,101.9L127.9,103.4L128.7,103.9L129.3,102.9L129.8,103.0L129.9,103.6L130.5,103.3L130.5,103.9L130.0,104.1L130.4,104.5L128.8,104.7L129.5,105.2L128.7,105.3L128.7,105.7L129.5,106.2L130.8,106.3L131.7,107.1L131.5,107.8L131.0,108.1L130.7,107.8L130.0,108.6L130.1,107.8L129.6,107.2L128.0,106.8L128.0,106.1L127.4,106.2L127.2,107.1L127.7,107.1L126.8,107.9L126.0,108.2L126.3,107.8L126.0,107.2L125.6,107.6L125.3,107.1L124.2,108.1L124.8,108.2L123.9,108.4L123.4,107.8L122.0,107.5L121.7,107.2L122.2,106.6L120.9,106.2L120.3,105.7L120.4,105.2L119.4,105.4L119.3,104.8L118.4,105.4L120.2,105.9L119.9,106.5L118.7,106.0L116.3,106.1L113.7,105.3L110.3,105.9L107.8,107.1L104.8,109.8L101.2,111.6L97.9,114.4L96.7,116.5L96.3,118.2L97.2,123.6L96.0,124.3L94.7,123.4L92.3,123.1L88.5,121.3L87.9,119.3L87.1,118.4L86.9,115.6L85.6,114.7L84.6,112.9L83.8,112.2L82.3,108.2L79.4,104.9L75.7,104.1L75.4,104.6L74.2,104.7L73.3,107.0L72.1,108.1L70.9,107.9L66.4,104.5L65.1,99.7L60.3,95.0L59.6,93.5L52.4,92.5L52.1,94.7L40.3,93.0L26.4,84.7L26.9,83.8L17.3,82.6L16.7,78.7L14.7,75.9L13.6,75.7L13.5,74.3L12.4,74.1L11.2,73.3L9.9,71.5L6.5,70.4L6.0,69.6L6.7,66.9L5.9,66.4L6.1,65.3L4.9,63.8L4.5,62.0L3.5,60.2L3.5,58.7L4.3,58.4L4.4,57.3L3.6,56.9L2.9,55.9L2.8,53.8L3.2,52.4L2.2,51.2L1.6,51.1L2.1,49.7L0.3,46.0L1.2,41.6L0.0,39.0L0.1,38.1L1.8,36.1L2.7,33.8L2.8,32.5L2.5,32.0L3.0,31.1L2.7,29.7L3.3,28.0L3.1,26.8L6.0,22.0L9.1,14.3L9.7,12.5L9.6,11.6L10.0,12.0L10.9,12.0L9.5,11.4L10.1,9.7L10.3,10.5L10.4,9.8L10.8,9.6L10.1,9.2L10.5,4.4L10.0,3.1Z"/><clipPath id="lgc"><use href="#lgu"/></clipPath><polygon id="lgs" fill="#fff" points="0.00,-2.60 0.62,-0.85 2.47,-0.80 1.00,0.32 1.53,2.10 0.00,1.05 -1.53,2.10 -1.00,0.32 -2.47,-0.80 -0.62,-0.85"/></defs><use href="#lgu" fill="#14213d" transform="translate(3,3)" opacity=".9"/><g clip-path="url(#lgc)"><rect width="200" height="124.7" fill="#fff"/><rect x="0" y="0.00" width="200" height="9.64" fill="#b22234"/><rect x="0" y="19.18" width="200" height="9.64" fill="#b22234"/><rect x="0" y="38.37" width="200" height="9.64" fill="#b22234"/><rect x="0" y="57.55" width="200" height="9.64" fill="#b22234"/><rect x="0" y="76.74" width="200" height="9.64" fill="#b22234"/><rect x="0" y="95.92" width="200" height="9.64" fill="#b22234"/><rect x="0" y="115.11" width="200" height="9.64" fill="#b22234"/><rect width="80.0" height="67.15" fill="#3c3b6e"/><use href="#lgs" x="6.7" y="6.7"/><use href="#lgs" x="20.0" y="6.7"/><use href="#lgs" x="33.3" y="6.7"/><use href="#lgs" x="46.7" y="6.7"/><use href="#lgs" x="60.0" y="6.7"/><use href="#lgs" x="73.3" y="6.7"/><use href="#lgs" x="13.3" y="13.4"/><use href="#lgs" x="26.7" y="13.4"/><use href="#lgs" x="40.0" y="13.4"/><use href="#lgs" x="53.3" y="13.4"/><use href="#lgs" x="66.7" y="13.4"/><use href="#lgs" x="6.7" y="20.1"/><use href="#lgs" x="20.0" y="20.1"/><use href="#lgs" x="33.3" y="20.1"/><use href="#lgs" x="46.7" y="20.1"/><use href="#lgs" x="60.0" y="20.1"/><use href="#lgs" x="73.3" y="20.1"/><use href="#lgs" x="13.3" y="26.9"/><use href="#lgs" x="26.7" y="26.9"/><use href="#lgs" x="40.0" y="26.9"/><use href="#lgs" x="53.3" y="26.9"/><use href="#lgs" x="66.7" y="26.9"/><use href="#lgs" x="6.7" y="33.6"/><use href="#lgs" x="20.0" y="33.6"/><use href="#lgs" x="33.3" y="33.6"/><use href="#lgs" x="46.7" y="33.6"/><use href="#lgs" x="60.0" y="33.6"/><use href="#lgs" x="73.3" y="33.6"/><use href="#lgs" x="13.3" y="40.3"/><use href="#lgs" x="26.7" y="40.3"/><use href="#lgs" x="40.0" y="40.3"/><use href="#lgs" x="53.3" y="40.3"/><use href="#lgs" x="66.7" y="40.3"/><use href="#lgs" x="6.7" y="47.0"/><use href="#lgs" x="20.0" y="47.0"/><use href="#lgs" x="33.3" y="47.0"/><use href="#lgs" x="46.7" y="47.0"/><use href="#lgs" x="60.0" y="47.0"/><use href="#lgs" x="73.3" y="47.0"/><use href="#lgs" x="13.3" y="53.7"/><use href="#lgs" x="26.7" y="53.7"/><use href="#lgs" x="40.0" y="53.7"/><use href="#lgs" x="53.3" y="53.7"/><use href="#lgs" x="66.7" y="53.7"/><use href="#lgs" x="6.7" y="60.4"/><use href="#lgs" x="20.0" y="60.4"/><use href="#lgs" x="33.3" y="60.4"/><use href="#lgs" x="46.7" y="60.4"/><use href="#lgs" x="60.0" y="60.4"/><use href="#lgs" x="73.3" y="60.4"/></g><use href="#lgu" fill="none" stroke="#14213d" stroke-width="2.4" stroke-linejoin="round"/></svg></template>
+<footer class="band"><div class="wrap">183,791 named places in the 50 states + DC from the USGS Geographic Names Information System, joined with the 2020 Census. Places the Census doesn't count separately show “Population not counted”. Your log is saved in this browser.</div></footer>
+
+<script>
+{
+const $=id=>document.getElementById(id);
+const NS='http://www.w3.org/2000/svg';
+const KEY='discover-america-log-v2',OLDKEY='discover-america-log-v1',NKEY='discover-america-notify';
+const COOLDOWN=18*3600e3;
+const APP_URL='https://claude.ai/artifact/3JCV4uTNQctXLxb9jXEJ5c';
+const TYPES={c:'City',t:'Town',v:'Village',b:'Borough',m:'Municipality',p:'Unincorporated community',g:'Named community'};
+const fmt=n=>n.toLocaleString('en-US');
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const dayKey=d=>{const z=n=>String(n).padStart(2,'0');return d.getFullYear()+'-'+z(d.getMonth()+1)+'-'+z(d.getDate())};
+const whenText=t=>new Date(t).toLocaleString('en-US',{weekday:'short',month:'short',day:'numeric',hour:'numeric',minute:'2-digit'});
+let meta=null,states={},tzs=[],log=[],pool=[];
+const chunks=new Map();
+const store={get:k=>{try{return localStorage.getItem(k)}catch(e){return null}},set:(k,v)=>{try{localStorage.setItem(k,v)}catch(e){}}};
+const save=()=>store.set(KEY,JSON.stringify(log));
+$('today').textContent=new Date().toLocaleDateString('en-US',{weekday:'long',month:'long',day:'numeric',year:'numeric'});
+
+const svg=$('svg');
+const el=(t,a)=>{const e=document.createElementNS(NS,t);for(const k in a)e.setAttribute(k,a[k]);return e};
+const gStates=el('g',{}),gPast=el('g',{}),ring=el('circle',{class:'ring',r:6});
+const pin=el('g',{class:'pin',visibility:'hidden'});
+pin.append(el('line',{class:'stem',x1:0,y1:0,x2:0,y2:-18}),el('circle',{class:'head',cx:0,cy:-24,r:9}));
+svg.append(gStates,gPast,ring,pin);
+const stEls={};
+
+// row: [name, state, county, population|null, lat, lon, mapX, mapY, tz, type, rankInState]
+const loadChunk=n=>{
+  if(!chunks.has(n))chunks.set(n,fetch('places/'+String(n).padStart(3,'0')+'.json').then(r=>{if(!r.ok)throw new Error(r.status);return r.json()}).catch(e=>{chunks.delete(n);throw e}));
+  return chunks.get(n);
+};
+const hasPop=p=>typeof p[3]==='number';
+const tzOf=p=>typeof p[8]==='string'?p[8]:tzs[p[8]];
+const typeOf=p=>TYPES[p[9]]||'Named community';
+const gmaps=p=>'https://www.google.com/maps/search/?api=1&query='+encodeURIComponent(p[4]+','+p[5]);
+const setPin=(p,drop)=>{
+  const t='translate('+p[6]+'px,'+p[7]+'px)';
+  pin.style.setProperty('--t',t);pin.style.transform=t;pin.setAttribute('visibility','visible');
+  pin.classList.remove('drop');
+  if(drop){void pin.getBBox();pin.classList.add('drop');ring.setAttribute('cx',p[6]);ring.setAttribute('cy',p[7]);ring.classList.remove('go');void ring.getBBox();ring.classList.add('go')}
+  for(const k in stEls)stEls[k].classList.toggle('on',k===p[1]);
+};
+const signHTML=(p,label)=>'<div class="k">'+esc(label)+'</div><div class="name">'+esc(p[0])+'</div><div class="where">'+esc(p[2])+', '+esc(states[p[1]]||p[1])+'</div>'+
+  (hasPop(p)?'<div class="pop"><span>'+fmt(p[3])+'</span><small>'+(p[3]===1?'resident':'residents')+' (2020)</small></div>':'<div class="pop unk"><span>Population not counted</span></div>');
+const factsHTML=p=>{
+  let t='';try{t=new Date().toLocaleTimeString('en-US',{timeZone:tzOf(p),hour:'numeric',minute:'2-digit',timeZoneName:'short'})}catch(e){t='–'}
+  const lat=Math.abs(p[4]).toFixed(3)+'°'+(p[4]>=0?'N':'S'),lon=Math.abs(p[5]).toFixed(3)+'°'+(p[5]>=0?'E':'W');
+  const of=meta&&meta.counted[p[1]];
+  const rank=hasPop(p)&&p[10]&&of?'#'+fmt(p[10])+' of '+fmt(of):'Not ranked';
+  const f=[['County',p[2]],['State',(states[p[1]]||p[1])+' ('+p[1]+')'],['Size in its state',rank],['Local time',t],['Coordinates',null],['Type',typeOf(p)]];
+  return f.map(([k,v])=>'<div><dt>'+k+'</dt><dd>'+(v===null?'<span class="coord">'+lat+',</span> <span class="coord">'+lon+'</span>':esc(v))+'</dd></div>').join('');
+};
+const showCurrent=(e,drop)=>{
+  $('signIn').innerHTML=signHTML(e.p,'Spun '+whenText(e.t));
+  setPin(e.p,drop);
+  $('facts').innerHTML=factsHTML(e.p);$('facts').hidden=false;
+  const m=$('maps');m.href=gmaps(e.p);m.removeAttribute('aria-disabled');
+};
+const streak=()=>{
+  const days=new Set(log.map(e=>dayKey(new Date(e.t))));let n=0;const d=new Date();
+  if(!days.has(dayKey(d)))d.setDate(d.getDate()-1);
+  while(days.has(dayKey(d))){n++;d.setDate(d.getDate()-1)}
+  return n;
+};
+const norm=s=>String(s).toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g,'');
+const renderLog=()=>{
+  gPast.innerHTML='';
+  log.forEach(e=>gPast.append(el('circle',{class:'past',cx:e.p[6],cy:e.p[7],r:4.5})));
+  const raw=$('q').value.trim(),q=norm(raw);
+  const rows=log.map((e,i)=>({e,i})).reverse().filter(({e})=>!q||norm([e.p[0],e.p[2],states[e.p[1]]||'',e.p[1],typeOf(e.p)].join(' ')).includes(q));
+  $('trips').innerHTML=rows.map(({e,i})=>{
+    const d=new Date(e.t);
+    return '<li class="trip"><button type="button" data-i="'+i+'"><span class="d">'+esc(d.toLocaleDateString('en-US',{month:'short'}))+'<br>'+d.getDate()+'</span><span class="t"><b>'+esc(e.p[0])+', '+esc(e.p[1])+'</b><span>'+esc(e.p[2])+', '+(hasPop(e.p)?'pop. '+fmt(e.p[3]):'pop. not counted')+'</span></span></button><a href="'+esc(gmaps(e.p))+'" target="_blank" rel="noopener">Map</a></li>';
+  }).join('');
+  $('empty').hidden=rows.length>0;
+  $('empty').textContent=log.length?'No places in your log match “'+raw+'”.':'Your discoveries will collect here, one every 18 hours.';
+  $('count').textContent=log.length?(q?rows.length+' of '+log.length:log.length+(log.length===1?' place':' places')):'';
+  $('sPlaces').textContent=log.length;
+  $('sStates').textContent=new Set(log.map(e=>e.p[1])).size;
+  $('sStreak').textContent=streak();
+};
+$('q').addEventListener('input',renderLog);
+const dlg=$('dlg');
+$('trips').addEventListener('click',ev=>{
+  const b=ev.target.closest('button[data-i]');if(!b)return;
+  const e=log[+b.dataset.i];if(!e)return;
+  $('dlgWhen').textContent='Spun '+whenText(e.t);
+  $('dlgSign').innerHTML=signHTML(e.p,e===log[log.length-1]?'Latest destination':'Past destination');
+  $('dlgFacts').innerHTML=factsHTML(e.p);
+  $('dlgMaps').href=gmaps(e.p);
+  if(dlg.showModal)dlg.showModal();else dlg.setAttribute('open','');
+});
+$('dlgClose').addEventListener('click',()=>dlg.close());
+dlg.addEventListener('click',ev=>{if(ev.target===dlg)dlg.close()});
+
+// ---- 18-hour cooldown + reminders ----
+let desktop=null,notifyOn=store.get(NKEY)==='1',notified=false;
+const readyTime=()=>log.length?log[log.length-1].t+COOLDOWN:0;
+const gcalLink=t=>{
+  const z=d=>new Date(d).toISOString().replace(/[-:]/g,'').replace(/\.\d+/,'');
+  return 'https://calendar.google.com/calendar/render?action=TEMPLATE&text='+encodeURIComponent('Somewhere, USA: your next spin is ready')+'&dates='+z(t)+'/'+z(t+15*60e3)+'&details='+encodeURIComponent('Time to find a new place. '+APP_URL);
+};
+const canBrowserNotify=()=>'Notification' in window&&window.isSecureContext&&window.top===window;
+const fireNotice=()=>{
+  const body='Your next spin is ready. Where in America will you land?';
+  if(desktop?.notification){desktop.notification.show({body}).catch(()=>{});return}
+  if(canBrowserNotify()&&Notification.permission==='granted'){try{new Notification('Somewhere, USA',{body})}catch(e){}}
+};
+const setSpin=(band,main)=>{$('spinBand').textContent=band;const m=$('spinMain');m.textContent=main;m.classList.toggle('sm',main.length>3)};
+const tick=()=>{
+  const b=$('spin'),r=readyTime(),left=r-Date.now();
+  if(!meta){b.disabled=true;return}
+  if(demo){demoUI();return}
+  if(left>0){
+    b.disabled=true;
+    const m=Math.ceil(left/60000),h=Math.floor(m/60);
+    setSpin('NEXT SPIN',(h?h+'h ':'')+(m%60)+'m');
+    $('remind').hidden=false;
+    $('readyAt').innerHTML='Next spin ready <b>'+esc(whenText(r))+'</b>';
+    $('gcal').href=gcalLink(r);
+    document.title='Somewhere, USA';
+  }else{
+    b.disabled=false;setSpin('SPIN','GO');
+    $('remind').hidden=true;
+    if(log.length){document.title='Spin ready · Somewhere, USA';if(notifyOn&&!notified){notified=true;fireNotice()}}
+  }
+};
+let timer=setInterval(tick,15000);
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)tick()});
+const setNotifyUI=()=>{const n=$('notify');n.setAttribute('aria-pressed',String(notifyOn));n.textContent=notifyOn?'Notifications on':'Notify me'};
+$('notify').addEventListener('click',async()=>{
+  if(notifyOn){notifyOn=false;store.set(NKEY,'0');setNotifyUI();$('remindMsg').textContent='Notifications off.';return}
+  let ok=false;
+  try{
+    if(desktop?.notification){await desktop.notification.show({body:'Notifications are on. We’ll tell you when your next spin is ready.'});ok=true}
+    else if(canBrowserNotify()){ok=(await Notification.requestPermission())==='granted'}
+  }catch(e){ok=false}
+  notifyOn=ok;store.set(NKEY,ok?'1':'0');setNotifyUI();
+  $('remindMsg').textContent=ok?'You’ll get a notification when the spin is ready, as long as this '+(desktop?.notification?'app':'tab')+' stays open.':'Notifications were blocked here. Use the calendar reminder instead.';
+});
+
+// ---- bald eagle flies a loop over the page, screeching, then lands in the header ----
+{
+  const eg=document.querySelector('.eagle');
+  const SCREECH='screech.mp3';   // a real recording placed next to this page; silent if missing
+  let audio=null,flight=null;
+  const cry=()=>{
+    try{
+      audio=audio||new Audio(SCREECH);audio.loop=true;audio.volume=.8;audio.currentTime=0;
+      const p=audio.play();if(p&&p.catch)p.catch(()=>{});
+    }catch(err){}
+  };
+  const hush=()=>{try{if(audio){audio.pause();audio.currentTime=0}}catch(err){}};
+  const path=()=>{
+    // positions are offsets from the eagle's resting place in the header
+    const r=eg.getBoundingClientRect(),W=innerWidth,H=innerHeight;
+    const R=Math.max(70,Math.min(170,W*.22,H*.24));
+    const cx=W*.52-r.left-r.width/2,cy=Math.max(R+10,H*.28)-r.top-r.height/2;
+    const pts=[];
+    const sx=W-r.left+60,sy=cy-R;
+    for(let i=0;i<=6;i++){const t=i/6;pts.push([sx+(cx-sx)*t,sy+Math.sin(t*Math.PI)*-18])}
+    for(let i=1;i<=28;i++){const f=i/28*2*Math.PI;pts.push([cx-R*Math.sin(f),cy-R*Math.cos(f)])}
+    const ex=pts[pts.length-1];
+    for(let i=1;i<=8;i++){const t=i/8,e=1-(1-t)*(1-t);pts.push([ex[0]*(1-e),ex[1]*(1-t)-Math.sin(t*Math.PI)*24])}
+    return pts;
+  };
+  const fly=()=>{
+    if(!eg||!eg.animate||matchMedia('(prefers-reduced-motion: reduce)').matches)return;
+    if(flight)flight.cancel();
+    const pts=path();
+    let len=[0];for(let i=1;i<pts.length;i++)len.push(len[i-1]+Math.hypot(pts[i][0]-pts[i-1][0],pts[i][1]-pts[i-1][1]));
+    const total=len[len.length-1];let facing=1;
+    const frames=pts.map((p,i)=>{
+      const q=pts[Math.min(i+1,pts.length-1)],o=pts[Math.max(i-1,0)];
+      const dx=q[0]-o[0],dy=q[1]-o[1];
+      if(Math.abs(dx)>2)facing=dx<0?1:-1;
+      let a=Math.atan2(dy,dx)*180/Math.PI;if(facing===1)a=a>0?a-180:a+180;a=Math.max(-55,Math.min(55,a));
+      const last=i===pts.length-1,s=last?1:.85;
+      return {transform:'translate('+p[0].toFixed(1)+'px,'+p[1].toFixed(1)+'px) rotate('+(last?0:a*facing).toFixed(1)+'deg) scale('+(last?1:s*facing)+','+s+')',offset:len[i]/total};
+    });
+    eg.classList.add('flying');
+    flight=eg.animate(frames,{duration:5200,easing:'linear'});
+    flight.onfinish=()=>{eg.classList.remove('flying');hush()};
+    flight.oncancel=hush;
+  };
+  if(eg){
+    fly();cry();
+    const again=()=>{fly();cry()};
+    eg.addEventListener('pointerdown',ev=>{eg.classList.remove('kbd');ev.preventDefault()});
+    eg.addEventListener('click',()=>{again();eg.blur()});
+    eg.addEventListener('keydown',ev=>{eg.classList.add('kbd');if(ev.key==='Enter'||ev.key===' '){ev.preventDefault();again()}});
+  }
+}
+const logoURL=()=>'data:image/svg+xml;charset=utf-8,'+encodeURIComponent($('flagLogo').innerHTML.trim());
+{const l=document.createElement('link');l.rel='icon';l.type='image/svg+xml';l.href=logoURL();document.head.append(l)}
+const appIcon=()=>new Promise((ok,no)=>{
+  const img=new Image();img.onload=()=>{
+    const c=document.createElement('canvas');c.width=c.height=256;const g=c.getContext('2d');
+    g.fillStyle='#f3f1ea';g.beginPath();g.roundRect?g.roundRect(8,8,240,240,52):g.rect(8,8,240,240);g.fill();
+    const w=212,h=w*134/210;g.drawImage(img,(256-w)/2,(256-h)/2+4,w,h);ok(c.toDataURL('image/png'))};
+  img.onerror=no;img.src=logoURL();
+});
+const setupReminders=async()=>{
+  if(canBrowserNotify()){$('notify').hidden=false;if(Notification.permission!=='granted')notifyOn=false;setNotifyUI()}
+  try{desktop=window.claude?.use?await window.claude.use('desktop'):null}catch(e){desktop=null}
+  if(desktop?.app?.dock)appIcon().then(u=>desktop.app.dock.setIcon(u)).catch(()=>{});
+  if(desktop?.notification){$('notify').hidden=false;setNotifyUI();$('install').hidden=true}
+  else if(desktop?.install){
+    try{if(await desktop.install.state()==='available'){$('install').hidden=false;$('install').onclick=()=>desktop.install.request().catch(()=>{})}}catch(e){}
+  }
+  if($('notify').hidden)$('remindMsg').textContent='Add a calendar reminder to get a notification on your phone.';
+};
+
+const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
+// ---- demo mode: 3 spins (big city, town, unincorporated) that never touch the real log ----
+let demo=false,demoN=0,demoData=null,spinning=false;
+const DEMO_STEPS=[['big','Big city'],['town','Town'],['uninc','Unincorporated community']];
+const gDemo=el('g',{});svg.insertBefore(gDemo,ring);
+const INITIAL_SIGN=$('signIn').innerHTML;
+const resetView=()=>{
+  $('signIn').innerHTML=INITIAL_SIGN;$('facts').hidden=true;pin.setAttribute('visibility','hidden');
+  for(const k in stEls)stEls[k].classList.remove('on');
+  const m=$('maps');m.href='#';m.setAttribute('aria-disabled','true');
+};
+const restoreMain=()=>{
+  if(log.length){showCurrent(log[log.length-1],false);$('note').textContent='A new spin unlocks 18 hours after the last one.'}
+  else{resetView();$('note').textContent=fmt(meta.total)+' places across the 50 states + DC, from big cities to tiny crossroads. Press spin to start your log.'}
+};
+const demoUI=()=>{
+  const b=$('spin');$('remind').hidden=true;
+  if(spinning)return;
+  if(demoN<3){b.disabled=false;setSpin('DEMO',(demoN+1)+'/3');$('demoText').textContent='Demo: spin '+(demoN+1)+' of 3, '+DEMO_STEPS[demoN][1].toLowerCase();$('demoExit').hidden=true}
+  else{b.disabled=true;setSpin('DEMO','DONE');$('demoText').textContent='Demo complete. Your real game is untouched.';$('demoExit').hidden=false}
+};
+const startDemo=async()=>{
+  if(spinning)return;
+  $('setDlg').close();
+  try{demoData=demoData||await fetch('demo.json').then(r=>{if(!r.ok)throw 0;return r.json()})}catch(e){$('note').textContent='Couldn\u2019t load the demo. Try again.';return}
+  demo=true;demoN=0;gDemo.innerHTML='';gPast.style.display='none';
+  $('demoBar').hidden=false;resetView();
+  $('signIn').innerHTML='<div class="k">Demo</div><div class="name">Three spins</div><div class="where">A big city, a town, a tiny community.</div>';
+  $('note').textContent='Demo spins aren\u2019t saved to your travel log.';
+  tick();
+};
+const exitDemo=()=>{
+  demo=false;demoN=0;gDemo.innerHTML='';gPast.style.display='';
+  $('demoBar').hidden=true;$('demoExit').hidden=true;
+  restoreMain();tick();
+};
+$('demoStart').addEventListener('click',startDemo);
+$('demoExit').addEventListener('click',exitDemo);
+$('gear').addEventListener('click',()=>{const d=$('setDlg');if(d.showModal)d.showModal();else d.setAttribute('open','')});
+$('setClose').addEventListener('click',()=>$('setDlg').close());
+$('setDlg').addEventListener('click',ev=>{if(ev.target===$('setDlg'))$('setDlg').close()});
+// ---- reset ----
+const rd=$('resetDlg');
+$('reset').addEventListener('click',()=>{
+  $('resetText').textContent=log.length?'This deletes your travel log ('+log.length+(log.length===1?' place':' places')+') and your '+streak()+'-day streak, and unlocks a new spin right away. It can\u2019t be undone.':'Your travel log is already empty. Resetting also turns off notifications.';
+  if(rd.showModal)rd.showModal();else rd.setAttribute('open','');
+});
+$('resetNo').addEventListener('click',()=>rd.close());
+rd.addEventListener('click',ev=>{if(ev.target===rd)rd.close()});
+$('resetYes').addEventListener('click',()=>{
+  rd.close();
+  if(demo){demo=false;demoN=0;gDemo.innerHTML='';gPast.style.display='';$('demoBar').hidden=true}
+  log=[];save();notifyOn=false;notified=false;store.set(NKEY,'0');setNotifyUI();$('remindMsg').textContent='';
+  $('q').value='';renderLog();resetView();restoreMain();tick();
+  $('note').textContent='Everything\u2019s been reset. Press spin to start a new log.';
+});
+const spin=async()=>{
+  if(!meta||spinning)return;
+  if(!demo&&readyTime()>Date.now())return;
+  if(demo&&(demoN>=3||!demoData))return;
+  const b=$('spin');b.disabled=true;setSpin('SPINNING','…');clearInterval(timer);
+  spinning=true;
+  const isDemo=demo;
+  let pick=null,got;
+  if(isDemo){const list=demoData[DEMO_STEPS[demoN][0]];pick=list[Math.floor(Math.random()*list.length)];got=Promise.resolve()}
+  else{const idx=Math.floor(Math.random()*meta.total);got=loadChunk(Math.floor(idx/meta.chunk)).then(rows=>{pick=rows[idx%meta.chunk]})}
+  let pickReady=!isDemo?false:true;got.then(()=>{pickReady=true});
+  const sign=$('sign');sign.classList.add('spinning');$('facts').hidden=true;
+  const steps=reduce?0:26;let i=0;
+  const finish=()=>{
+    sign.classList.remove('spinning');spinning=false;
+    if(isDemo){
+      const label='Demo spin '+(demoN+1)+' of 3: '+DEMO_STEPS[demoN][1];
+      $('signIn').innerHTML=signHTML(pick,label);setPin(pick,true);
+      $('facts').innerHTML=factsHTML(pick);$('facts').hidden=false;
+      const m=$('maps');m.href=gmaps(pick);m.removeAttribute('aria-disabled');
+      gDemo.append(el('circle',{class:'past',cx:pick[6],cy:pick[7],r:4.5}));
+      demoN++;$('note').textContent=demoN<3?'Next: '+DEMO_STEPS[demoN][1].toLowerCase()+'.':'That\u2019s the demo. Press Exit demo to go back to your game.';
+      tick();timer=setInterval(tick,15000);return;
+    }
+    const e={t:Date.now(),p:pick};log.push(e);save();notified=false;
+    showCurrent(e,true);renderLog();
+    $('note').textContent='A new spin unlocks 18 hours after the last one.';
+    tick();timer=setInterval(tick,15000);
+  };
+  const step=()=>{
+    if(i<steps||(!pickReady&&i<200)){
+      const r=pool[Math.floor(Math.random()*pool.length)];
+      if(r){$('signIn').innerHTML=signHTML(r,'Searching the map…');setPin(r,false)}
+      i++;setTimeout(step,i<steps?40+i*i*0.3:250);return;
+    }
+    if(pick)finish();
+    else{spinning=false;sign.classList.remove('spinning');$('note').textContent='Couldn’t reach the place list. Check your connection and spin again.';b.disabled=false;setSpin('SPIN','GO');timer=setInterval(tick,15000)}
+  };
+  got.catch(()=>{i=1e9});
+  step();
+};
+$('spin').addEventListener('click',spin);
+
+const boot=async()=>{
+  try{
+    const [m,mt]=await Promise.all([fetch('map.json').then(r=>r.json()),fetch('meta.json').then(r=>r.json())]);
+    states=m.states;tzs=m.tz||[];meta=mt;
+    for(const k in m.paths){const e=el('path',{class:'st',d:m.paths[k]});const t=el('title',{});t.textContent=states[k];e.append(t);gStates.append(e);stEls[k]=e}
+    let raw=null;try{raw=JSON.parse(store.get(KEY)||'null')}catch(e){}
+    if(!Array.isArray(raw)){
+      raw=[];let old=[];try{old=JSON.parse(store.get(OLDKEY)||'[]')}catch(e){}
+      if(Array.isArray(old))old.forEach(o=>{if(o&&o.day&&Array.isArray(o.p))raw.push({t:new Date(o.day+'T12:00').getTime(),p:o.p})});
+    }
+    log=raw.filter(e=>e&&typeof e.t==='number'&&Array.isArray(e.p)).sort((a,b)=>a.t-b.t);
+    save();renderLog();
+    if(log.length){showCurrent(log[log.length-1],false);$('note').textContent='A new spin unlocks 18 hours after the last one.'}
+    else $('note').textContent=fmt(meta.total)+' places across the 50 states + DC, from big cities to tiny crossroads. Press spin to start your log.';
+    tick();setupReminders();
+    loadChunk(Math.floor(Math.random()*meta.chunks)).then(r=>{pool=r}).catch(()=>{});
+  }catch(err){
+    $('note').textContent='Could not load the map. Try reloading the page.';$('spin').disabled=true;
+  }
+};
+boot();
+}
+</script>
+</body>
+</html>

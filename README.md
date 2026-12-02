@@ -1,0 +1,44 @@
+# Somewhere, USA
+
+Discover America one spin at a time. Every 18 hours you can spin and land on a random
+place in the 50 states + DC: a big city, a small town or an unincorporated crossroads.
+Each spin shows the place's population, county and state, a pin on the map, and a
+button to open it in Google Maps. Past spins go into a searchable travel log; click an
+entry to see its details again. The log is saved in the browser.
+
+Settings (gear, top right): demo mode runs three spins in a row (a big city, a town, an
+unincorporated community) without touching your log or spin timer; Exit demo appears after the
+third spin. A red "Reset everything" button at the bottom clears the log after a confirmation.
+
+Reminders: "Notify me" sends a browser notification while the tab is open (or a desktop
+notification when installed as an app from the Claude desktop app), and "Add to Google
+Calendar" creates a reminder that reaches your phone.
+
+## Run it
+
+It's a static site. Serve the folder with any web server (the page loads its data with
+`fetch`, so opening the file directly won't work):
+
+```bash
+python3 -m http.server 8000
+```
+
+## Data
+
+- 183,791 places: every populated place in the USGS Geographic Names Information System
+  (GNIS, `PopulatedPlaces_National.txt`) for the 50 states + DC, plus 1,609 Census places
+  missing from it.
+- 30,008 GNIS places were matched to a 2020 Census place (incorporated place or
+  census-designated place) by state, name and distance, and carry its 2020 population
+  (PL 94-171 redistricting data). The rest show "Population not counted": the Census
+  doesn't publish a separate count for them.
+- Counties come from GNIS, or for added Census places from Census county boundaries.
+  Time zones come from the nearest GeoNames town.
+- `places/NNN.json`: shuffled chunks of 2,000 rows
+  `[name, state, county, population|null, lat, lon, mapX, mapY, tzIndex, type, rankInState]`.
+  `demo.json` holds the demo candidates (cities of 300,000+, a sample of towns and of
+  unincorporated communities). `meta.json` has totals; `map.json` has state outlines (Albers USA) and the time-zone list.
+
+To rebuild: `tools/fetch_census_pop.sh <State_Folder> <st>` downloads one state's Census
+population (run it for each state), then `tools/build_data.py <PopulatedPlaces_National.txt>`
+(needs `shapely`) writes the files.
