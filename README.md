@@ -11,9 +11,10 @@ Each spin shows the place's population, county and state, a pin on the map, and 
 button to open it in Google Maps. Past spins go into a searchable travel log; click an
 entry to see its details again. The log is saved in the browser.
 
-Settings (gear, top right): demo mode runs three spins in a row (a big city, a town, an
-unincorporated community) without touching your log or spin timer; Exit demo appears after the
-third spin. A red "Reset everything" button at the bottom clears the log after a confirmation.
+Settings (gear, top-right corner): demo mode runs three spins in a row (a big city, a town, an
+unincorporated community) without touching your log or spin timer; after the third spin the
+shield turns into the exit button. The round red RESET button clears the log after a confirmation.
+After a spin, the red map pin in the green sign opens the place in Google Maps.
 
 Reminders: "Notify me" sends a browser notification while the tab is open (or a desktop
 notification when installed as an app from the Claude desktop app), and "Add to Google
