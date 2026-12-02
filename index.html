@@ -385,31 +385,32 @@ header .wrap{padding-right:56px}
 {
 const $=id=>document.getElementById(id);
 const NS='http://www.w3.org/2000/svg';
-const APP_VERSION='2026-12-02 c';   // bump on every release
+const APP_VERSION='2026-12-02 d';   // bump on every release
 const KEY='discover-america-log-v2',OLDKEY='discover-america-log-v1',NKEY='discover-america-notify';
 const COOLDOWN=18*3600e3;
 const APP_URL=(window.top===window&&/^https?:$/.test(location.protocol))?location.origin+location.pathname:'https://claude.ai/artifact/3JCV4uTNQctXLxb9jXEJ5c';
 const TYPES={c:'City',t:'Town',v:'Village',b:'Borough',m:'Municipality',p:'Unincorporated community',g:'Named community'};
 const fmt=n=>n.toLocaleString('en-US');
 // ---- holidays: fireworks on the 4th of July, snow + a Santa hat on the shield Dec 1-25 (?fx=july4 / ?fx=xmas to preview) ----
-// flyer: who flies instead of the plain eagle. Christmas eagle Dec 1-24, Santa's sleigh from 6 pm on Dec 24 through Dec 25,
+// flyer: who flies instead of the plain eagle. Christmas eagle Dec 1-24, Santa's sleigh from 6 pm on Dec 24 to 8 am on Dec 25,
+// then the Star of Bethlehem in the eagle's spot until midnight;
 // a turkey on Thanksgiving (4th Thursday of November). Opening screens: fireworks on July 4, "Christ is born!" on Dec 25,
 // "Christ is risen!" on Easter Sunday. Preview with ?fx=july4, xmas, santa, turkey, christmas or easter.
 const easter=Y=>{const a=Y%19,b=Math.floor(Y/100),c=Y%100,d=Math.floor(b/4),e=b%4,f=Math.floor((b+8)/25),g=Math.floor((b-f+1)/3),
   h=(19*a+b-d-g+15)%30,i=Math.floor(c/4),k=c%4,l=(32+2*e+2*i-h-k)%7,m=Math.floor((a+11*h+22*l)/451);
   return [Math.floor((h+l-7*m+114)/31),(h+l-7*m+114)%31+1]};   // [month, day], Gregorian (Western) Easter
 const INTRO=(()=>{const q=new URLSearchParams(location.search).get('fx');
-  if(q==='july4')return 'fireworks';if(q==='christmas'||q==='christmas-afternoon')return 'born';if(q==='easter')return 'risen';if(q)return '';
+  if(q==='july4')return 'fireworks';if(q==='christmas'||q==='christmas-early')return 'born';if(q==='easter')return 'risen';if(q)return '';
   const d=new Date(),m=d.getMonth()+1,day=d.getDate(),[em,ed]=easter(d.getFullYear());
   return m===7&&day===4?'fireworks':m===12&&day===25?'born':m===em&&day===ed?'risen':''})();
 const [FX,FLYER]=(()=>{const q=new URLSearchParams(location.search).get('fx');
-  if(q==='christmas')return ['xmas','star'];if(q==='christmas-afternoon')return ['xmas','santa'];if(q==='easter')return ['','cross'];
+  if(q==='christmas')return ['xmas','star'];if(q==='christmas-early')return ['xmas','santa'];if(q==='easter')return ['','cross'];
   if(q==='july4')return ['july4',''];if(q==='xmas')return ['xmas','xmas'];if(q==='santa')return ['xmas','santa'];if(q==='turkey')return ['','turkey'];
   const d=new Date(),m=d.getMonth()+1,day=d.getDate();
   if(m===7&&day===4)return ['july4',''];
   if(INTRO==='risen')return ['','cross'];
   if(m===11&&d.getDay()===4&&day>=22&&day<=28)return ['','turkey'];
-  if(m===12&&day===25&&d.getHours()<12)return ['xmas','star'];   // Christmas morning: the star takes the eagle's spot
+  if(m===12&&day===25&&d.getHours()>=8)return ['xmas','star'];   // Christmas Day from 8 am to midnight: the star takes the eagle's spot
   if(m===12&&(day===25||(day===24&&d.getHours()>=18)))return ['xmas','santa'];
   if(m===12&&day<=24)return ['xmas','xmas'];
   return ['',''];})();
