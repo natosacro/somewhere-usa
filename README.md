@@ -24,9 +24,14 @@ In the demo, one easy question after the 3 spins wins a bonus demo spin.
 
 After a spin, the red map pin in the green sign opens the place in Google Maps.
 
-Reminders: "Notify me" sends a browser notification while the tab is open (or a desktop
-notification when installed as an app from the Claude desktop app), and "Add to Google
-Calendar" creates a reminder that reaches your phone.
+Notifications: phones freeze web apps in the background, so the app books its reminder with
+ntfy.sh. Turn on "Phone push" in Settings, install the free ntfy app, and subscribe to the private
+code shown there. After each regular spin the app schedules a push for the moment the next spin is
+ready, so it arrives even when the app is closed. "In-app alert" pops up only while the app is open.
+As a backup, "Add alarm to calendar" downloads an event with an alarm (or use Google Calendar).
+
+Holidays: fireworks when you open the app on the 4th of July; snow and a Santa hat on the shield
+from December 1 to 25. Preview them with `?fx=july4` or `?fx=xmas` at the end of the address.
 
 ## Run it on a computer (for developers)
 

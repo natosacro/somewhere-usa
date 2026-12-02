@@ -160,6 +160,15 @@ header .wrap{padding-right:56px}
 .reset.round:active{transform:translateY(3px);box-shadow:0 0 0 3px var(--red),0 2px 0 3px #8a0b20}
 .set-notify{display:flex;align-items:center;gap:16px}
 .set-notify>div{flex:1}.set-notify p{margin:0}
+.set-notify+.set-notify,.ntfy+.set-notify{margin-top:14px;padding-top:14px;border-top:1px solid var(--line)}
+.ntfy{margin-top:12px;background:var(--bg);border-radius:10px;padding:10px 12px;font-size:15px}
+.ntfy ol{margin:0;padding-left:20px;display:grid;gap:8px}
+.ntfy a{color:var(--link);font-weight:800}
+.ntfy .topic{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-top:6px}
+.ntfy code{font:700 15px/1.3 ui-monospace,Menlo,monospace;background:var(--card);border:1px solid var(--line);border-radius:6px;padding:6px 8px;user-select:all;overflow-wrap:anywhere}
+.ntfy .x{min-height:34px;padding:4px 10px;font-size:14px}
+.ntfy-msg{margin:8px 0 0;font-size:14px;color:var(--muted)}
+.ntfy-msg:empty{display:none}
 .switch{flex:none;width:64px;height:36px;min-height:0;padding:0;border-radius:18px;border:2px solid var(--ink);background:var(--line);position:relative;cursor:pointer;transition:background .2s,border-color .2s}
 .switch span{position:absolute;top:3px;left:3px;width:26px;height:26px;border-radius:50%;background:#fff;box-shadow:0 1px 3px #0005;transition:transform .2s}
 .switch[aria-checked=true]{background:var(--green);border-color:var(--green)}
@@ -241,7 +250,8 @@ header .wrap{padding-right:56px}
         <div class="row">
           <button class="small" id="notify" type="button" hidden aria-pressed="false">Notify me</button>
           <button class="small" id="install" type="button" hidden>Install as app for notifications</button>
-          <a class="btn small" id="gcal" href="#" target="_blank" rel="noopener">Add to Google Calendar</a>
+          <button class="small" id="ics" type="button">Add alarm to calendar</button>
+          <a class="btn small" id="gcal" href="#" target="_blank" rel="noopener">Google Calendar</a>
         </div>
         <span class="msg" id="remindMsg"></span>
       </div>
@@ -277,9 +287,24 @@ header .wrap{padding-right:56px}
       <p>Show someone how it works: three spins in a row, landing on a big city, a town and an unincorporated community. Your travel log and spin timer stay exactly as they are.</p>
       <button class="small go" id="demoStart" type="button">Start demo</button>
     </div>
-    <div class="set-item set-notify">
-      <div><h3>Notifications</h3><p id="nfText">Get a notification when your next spin is ready.</p></div>
-      <button class="switch" id="nfSwitch" type="button" role="switch" aria-checked="false" aria-label="Notifications"><span></span></button>
+    <div class="set-item">
+      <h3>Notifications</h3>
+      <div class="set-notify">
+        <div><b>Phone push</b><p id="pushText">Arrives even when the app is closed, through the free ntfy app.</p></div>
+        <button class="switch" id="pushSwitch" type="button" role="switch" aria-checked="false" aria-label="Phone push notifications"><span></span></button>
+      </div>
+      <div class="ntfy" id="ntfyBox" hidden>
+        <ol>
+          <li>Install <b>ntfy</b>: <a href="https://apps.apple.com/app/ntfy/id1625396347" target="_blank" rel="noopener">iPhone</a> · <a href="https://play.google.com/store/apps/details?id=io.heckel.ntfy" target="_blank" rel="noopener">Android</a></li>
+          <li>Open it, tap <b>+</b> and subscribe to this code:<span class="topic"><code id="ntfyTopic"></code><button class="x" id="ntfyCopy" type="button">Copy</button></span></li>
+          <li>Allow its notifications, then <button class="x" id="ntfyTest" type="button">Send a test</button></li>
+        </ol>
+        <p class="ntfy-msg" id="ntfyMsg"></p>
+      </div>
+      <div class="set-notify">
+        <div><b>In-app alert</b><p id="nfText">Pops up while the app is open.</p></div>
+        <button class="switch" id="nfSwitch" type="button" role="switch" aria-checked="false" aria-label="In-app alert"><span></span></button>
+      </div>
     </div>
     <div class="set-item set-reset">
       <button class="reset round" id="reset" type="button" aria-label="Reset everything">RESET</button>
@@ -509,6 +534,45 @@ const setNotify=async want=>{
 };
 $('notify').addEventListener('click',()=>setNotify(!notifyOn));
 $('nfSwitch').addEventListener('click',()=>setNotify(!notifyOn));
+
+// ---- phone push through ntfy.sh: after each regular spin, book a message for the moment the next one is ready ----
+const PKEY='discover-america-push';
+let push=(()=>{try{const p=JSON.parse(store.get(PKEY));if(p&&p.topic)return p}catch(e){}
+  const a='abcdefghijkmnpqrstuvwxyz23456789',r=new Uint8Array(12);crypto.getRandomValues(r);
+  return {topic:'somewhere-usa-'+[...r].map(x=>a[x%a.length]).join(''),on:false,at:0}})();
+const savePush=()=>store.set(PKEY,JSON.stringify(push));savePush();
+const ntfy=(body,at)=>{
+  const q=new URLSearchParams({title:'Somewhere, USA',tags:'world_map',click:APP_URL});
+  if(at)q.set('at',String(Math.floor(at/1000)));
+  return fetch('https://ntfy.sh/'+push.topic+'?'+q,{method:'POST',body}).then(r=>{if(!r.ok)throw new Error('ntfy '+r.status);return r});
+};
+const schedulePush=()=>{
+  const at=readyTime();
+  if(!push.on||!at||at<Date.now()+20000||push.at===at)return;
+  ntfy('Your next spin is ready. Where in America will you land?',at)
+    .then(()=>{push.at=at;savePush();$('ntfyMsg').textContent='Push booked for '+whenText(at)+'.'})
+    .catch(()=>{$('ntfyMsg').textContent='Couldn’t book the push (no connection?). It will retry next time you open the app.'});
+};
+const pushUI=()=>{
+  $('pushSwitch').setAttribute('aria-checked',String(push.on));$('ntfyBox').hidden=!push.on;$('ntfyTopic').textContent=push.topic;
+  $('pushText').textContent=push.on?'On. Finish the setup below once on this phone.':'Arrives even when the app is closed, through the free ntfy app.';
+};
+$('pushSwitch').addEventListener('click',()=>{push.on=!push.on;if(!push.on)push.at=0;savePush();pushUI();$('ntfyMsg').textContent='';schedulePush()});
+$('ntfyCopy').addEventListener('click',async()=>{try{await navigator.clipboard.writeText(push.topic);$('ntfyCopy').textContent='Copied'}catch(e){const s=getSelection(),r=document.createRange();r.selectNodeContents($('ntfyTopic'));s.removeAllRanges();s.addRange(r)}setTimeout(()=>$('ntfyCopy').textContent='Copy',1500)});
+$('ntfyTest').addEventListener('click',()=>{$('ntfyMsg').textContent='Sending…';ntfy('It works! You’ll get a push here when your next spin is ready.').then(()=>{$('ntfyMsg').textContent='Test sent. Did it show up on your phone? If not, check the code in ntfy.';schedulePush()}).catch(()=>{$('ntfyMsg').textContent='Couldn’t reach ntfy.sh. Check your connection.'})});
+pushUI();
+
+// ---- calendar alarm (.ics) as a backup ----
+$('ics').addEventListener('click',()=>{
+  const at=readyTime();if(!at)return;
+  const z=d=>new Date(d).toISOString().replace(/[-:]/g,'').replace(/\.\d+/,'');
+  const ics=['BEGIN:VCALENDAR','VERSION:2.0','PRODID:-//Somewhere USA//EN','BEGIN:VEVENT','UID:spin-'+at+'@somewhere-usa','DTSTAMP:'+z(Date.now()),'DTSTART:'+z(at),'DTEND:'+z(at+15*60e3),
+    'SUMMARY:Somewhere\\, USA: your next spin is ready','DESCRIPTION:Time to find a new place. '+APP_URL,'URL:'+APP_URL,
+    'BEGIN:VALARM','ACTION:DISPLAY','DESCRIPTION:Your next spin is ready','TRIGGER:PT0M','END:VALARM','END:VEVENT','END:VCALENDAR'].join('\r\n');
+  const u=URL.createObjectURL(new Blob([ics],{type:'text/calendar'})),a=document.createElement('a');
+  a.href=u;a.download='next-spin.ics';document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),60000);
+  $('remindMsg').textContent='Open the downloaded event and tap Add: your calendar will ring when the spin is ready.';
+});
 
 // ---- bald eagle flies a loop over the page, screeching, then lands in the header ----
 {
@@ -757,7 +821,7 @@ const spin=async()=>{
     }
     const e={t:Date.now(),p:pick};
     if(bonus){e.b=1;qToday().spins=Math.max(0,quiz.spins-1);saveQuiz()}
-    log.push(e);save();notified=false;
+    log.push(e);save();notified=false;if(!bonus)schedulePush();
     showCurrent(e,true);renderLog();
     $('note').textContent=bonus&&quiz.spins>0?'Bonus spin! One more waiting for you.':bonus?'Bonus spin! Your next regular spin unlocks 18 hours after the last one.':'A new spin unlocks 18 hours after the last one.';
     tick();timer=setInterval(tick,1000);
@@ -790,7 +854,7 @@ const boot=async()=>{
     save();renderLog();
     if(log.length){showCurrent(log[log.length-1],false);$('note').textContent='A new spin unlocks 18 hours after the last one.'}
     else $('note').textContent=fmt(meta.total)+' places across the 50 states + DC, from big cities to tiny crossroads. Press spin to start your log.';
-    tick();setupReminders();
+    tick();setupReminders();schedulePush();
     loadChunk(Math.floor(Math.random()*meta.chunks)).then(r=>{pool=r}).catch(()=>{});
   }catch(err){
     $('note').textContent='Could not load the map. Try reloading the page.';$('spin').disabled=true;
